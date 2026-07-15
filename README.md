@@ -1,197 +1,218 @@
 <div align="center">
 
+<img src="./Client/public/logo.png" alt="SifraAI logo" width="92" />
+
 # SifraAI
 
-### A configurable voice assistant builder for websites
+### Build, personalize, and embed a voice-powered AI assistant on any website
 
-SifraAI is a full-stack JavaScript application for creating a website assistant that can answer short visitor questions, speak responses in the browser, and navigate to configured website pages from voice commands. The application includes a React dashboard for Google sign-in, assistant setup, embed-code generation, and billing, plus an Express API that stores user configuration in MongoDB and calls the Gemini API with each user's saved API key.
+SifraAI is a deployed full-stack assistant platform that turns business context into a branded website voice experience. Site owners configure an assistant from a protected dashboard, receive a lightweight embed script, and give visitors a natural way to ask questions or navigate pages using their voice.
 
-![JavaScript](https://img.shields.io/badge/JavaScript-ESM-F7DF1E?logo=javascript&logoColor=000)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=000)
+[![Live App](https://img.shields.io/badge/Live_App-Open_SifraAI-16a34a?style=for-the-badge&logo=render&logoColor=white)](https://sifraai.onrender.com)
+[![API](https://img.shields.io/badge/API-Live-2563eb?style=for-the-badge&logo=render&logoColor=white)](https://sifraai-backend.onrender.com)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=for-the-badge&logo=javascript&logoColor=111)](https://developer.mozilla.org/docs/Web/JavaScript)
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=fff)
-![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=fff)
+![Express](https://img.shields.io/badge/Express-5-111?logo=express&logoColor=fff)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=fff)
+![Gemini](https://img.shields.io/badge/AI-Gemini-4285F4?logo=googlegemini&logoColor=fff)
+![Firebase](https://img.shields.io/badge/Auth-Firebase-FFCA28?logo=firebase&logoColor=111)
+
+**[Launch the application](https://sifraai.onrender.com)** · **[Check the API](https://sifraai-backend.onrender.com)** · **[Explore the source](https://github.com/tusharg007/SifraAI)**
 
 </div>
 
+---
+
 ## Overview
 
-SifraAI solves the integration problem of adding a lightweight voice assistant to a website without building a custom chat interface for each site. A signed-in user configures assistant identity, business context, tone, theme, page-navigation keywords, and a Gemini API key. The app then generates a script tag that injects a floating assistant widget into a website.
+Adding an AI assistant to a website usually requires building a chat interface, connecting an AI provider, managing user configuration, and wiring the result into every target site. SifraAI brings that workflow together in one application.
 
-At runtime, the widget uses browser speech recognition to capture a visitor's question, sends it to the SifraAI backend with the configured user ID, and plays the backend response through browser speech synthesis. The backend either returns a navigation action when the visitor asks to open a configured page, or builds a short prompt from the stored assistant configuration and calls Gemini.
+A site owner signs in with Google, describes the business, selects the assistant's tone and visual theme, adds navigation rules, and connects a Gemini API key. SifraAI persists that configuration and generates a script tag for an embeddable floating widget. The widget captures visitor speech in the browser, sends the transcript to the Express API, and speaks the resulting answer aloud. Navigation requests are resolved against the owner's configured page keywords before the backend calls Gemini.
 
-The implementation is technically meaningful because it combines a protected builder dashboard, per-user assistant configuration, an embeddable public widget, MongoDB persistence, Gemini response generation, browser voice APIs, and Razorpay order verification in one JavaScript application.
+The result is a compact but complete product flow spanning authentication, configuration, AI inference, browser speech APIs, usage controls, payments, and third-party website integration.
 
-## Key Features
+## Live Deployment
 
-- **Google-based sign-in flow**: The React client uses Firebase Google authentication, then posts the signed-in user's name and email to the Express backend. The backend creates or reuses a MongoDB user record and stores a JWT in a cookie.
-- **Protected dashboard routes**: The client checks `/api/user/current-user` on load and guards the home, builder, and billing pages behind a `ProtectedRoute` component.
-- **Assistant builder**: Users can configure assistant name, business name, business type, business description, tone, visual theme, Gemini API key, and navigation pages.
-- **Embeddable assistant widget**: `Client/public/assistant.js` injects a floating button and popup into a host page, loads widget CSS, fetches assistant configuration, captures speech, calls the public assistant API, and speaks responses.
-- **Voice input and output**: The widget uses `SpeechRecognition` or `webkitSpeechRecognition` for voice input and `speechSynthesis` for spoken responses.
-- **Short Gemini responses**: The backend builds a prompt from saved assistant and business fields, instructs the model to keep replies under 15 words, and calls the Gemini REST API.
-- **Navigation commands**: Before calling Gemini, the backend checks simple navigation verbs and configured page keywords. Matching requests return an action and path for the widget to open.
-- **Plan and usage tracking**: Free users have a stored request limit and message counter. Pro users receive an expiry date after verified billing.
-- **Razorpay billing flow**: The client opens Razorpay Checkout, while the backend creates Razorpay orders and verifies payment signatures before upgrading the user plan.
+| Service | URL | Role |
+|---|---|---|
+| Web application | [sifraai.onrender.com](https://sifraai.onrender.com) | React dashboard, assistant builder, billing UI, and hosted widget assets |
+| Backend API | [sifraai-backend.onrender.com](https://sifraai-backend.onrender.com) | Authentication, persistence, assistant inference, navigation, and billing endpoints |
+| Source repository | [github.com/tusharg007/SifraAI](https://github.com/tusharg007/SifraAI) | Client and server source code |
 
-## System Architecture
+Both hosted services are configured directly in the current client, widget, and server CORS setup.
+
+## Product Highlights
+
+### Configurable Assistant Builder
+
+Create a distinct assistant for a business without changing widget code. The builder supports:
+
+- assistant and business names;
+- business type and contextual description;
+- `friendly`, `professional`, or `sales` response tone;
+- `light`, `dark`, `glass`, or `neon` widget themes;
+- per-user Gemini API key configuration;
+- custom page paths and navigation keywords;
+- live assistant preview and generated embed code.
+
+### End-to-End Voice Experience
+
+The public widget uses native browser capabilities to keep the integration lightweight:
+
+- `SpeechRecognition` or `webkitSpeechRecognition` captures a spoken request;
+- the transcript is sent to the public assistant endpoint;
+- the backend returns either a navigation command or a short AI answer;
+- `SpeechSynthesisUtterance` reads the response aloud;
+- visible listening, thinking, speaking, transcript, and error states keep the visitor informed.
+
+### Context-Aware Gemini Responses
+
+The backend builds each prompt from the saved assistant identity, business name, business type, business description, selected tone, and current visitor question. It calls Gemini's `generateContent` REST endpoint and requests concise, natural answers designed for quick voice playback.
+
+### Voice-Controlled Page Navigation
+
+SifraAI resolves configured navigation intents before invoking the LLM. Commands beginning with terms such as `open`, `go`, `show`, `navigate`, or `take me` are matched against user-defined page keywords. A match returns a structured navigation action that the widget uses to open the requested path.
+
+### Authentication, Plans, and Billing
+
+- Firebase Google sign-in provides the client identity flow.
+- The Express backend creates or reuses the corresponding MongoDB user.
+- JWT cookie middleware protects dashboard and billing endpoints.
+- Free-plan requests are tracked with a stored message counter and request limit.
+- Razorpay order creation and HMAC signature verification support Pro upgrades.
+- Gemini status states surface active, invalid-key, and quota-exceeded outcomes.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    Visitor["Website visitor"] --> Widget["Embedded assistant.js widget"]
-    Widget --> SpeechAPI["Browser SpeechRecognition and speechSynthesis"]
-    Widget --> PublicAPI["Express public assistant routes"]
+    Owner["Site owner"] --> Dashboard["React + Vite dashboard"]
+    Dashboard --> Firebase["Firebase Google Auth"]
+    Dashboard --> PrivateAPI["Protected Express routes"]
+    Dashboard --> RazorpayUI["Razorpay Checkout"]
 
-    User["Signed-in user"] --> ReactApp["React + Vite dashboard"]
-    ReactApp --> Firebase["Firebase Google Auth"]
-    ReactApp --> ProtectedAPI["Express protected API routes"]
-    ReactApp --> RazorpayCheckout["Razorpay Checkout script"]
+    PrivateAPI --> Auth["JWT cookie middleware"]
+    Auth --> MongoDB["MongoDB via Mongoose"]
+    PrivateAPI --> RazorpayAPI["Razorpay API + HMAC verification"]
 
-    ProtectedAPI --> JWT["JWT cookie auth middleware"]
-    JWT --> MongoDB["MongoDB via Mongoose"]
+    Website["Owner's website"] --> Widget["Embedded assistant.js"]
+    Visitor["Website visitor"] --> Widget
+    Widget --> BrowserVoice["Browser speech recognition + synthesis"]
+    Widget --> PublicAPI["Public assistant routes"]
     PublicAPI --> MongoDB
-    PublicAPI --> Gemini["Gemini generateContent REST API"]
-    ProtectedAPI --> RazorpayAPI["Razorpay Orders and signature verification"]
+    PublicAPI --> Router["Keyword navigation router"]
+    Router -->|"No page match"| Gemini["Gemini generateContent API"]
+    Router -->|"Page match"| Widget
+    Gemini --> Widget
 ```
 
-The repository is split into two application directories:
+### Repository Boundaries
 
-- `Client/`: Vite React app, dashboard pages, Firebase auth integration, public widget assets, and frontend build tooling.
-- `Server/`: Express API, MongoDB models, JWT middleware, Gemini integration, Razorpay integration, and route controllers.
+| Area | Responsibility |
+|---|---|
+| `Client/` | React dashboard, protected routing, builder and billing screens, Firebase integration, preview UI, and public widget assets |
+| `Server/` | Express routes, JWT middleware, Mongoose models, Gemini integration, Razorpay integration, and request handling |
+| `Client/public/assistant.js` | Standalone widget injection, configuration loading, speech capture, assistant requests, navigation, and speech playback |
 
-## Application Workflow
+## Runtime Workflow
 
 ```mermaid
 sequenceDiagram
-    participant Owner as Site owner
-    participant Client as React dashboard
+    actor Owner as Site owner
+    participant UI as React dashboard
     participant API as Express API
     participant DB as MongoDB
-    participant Widget as Embedded widget
+    participant Widget as Website widget
     participant Gemini as Gemini API
 
-    Owner->>Client: Sign in with Google
-    Client->>API: POST /api/auth/google
-    API->>DB: Create or find user
-    API-->>Client: User data + JWT cookie
-    Owner->>Client: Save assistant settings
-    Client->>API: POST /api/user/save-assistant
-    API->>DB: Persist assistant configuration
-    Client-->>Owner: Show script tag with user ID
+    Owner->>UI: Continue with Google
+    UI->>API: POST /api/auth/google
+    API->>DB: Find or create user
+    API-->>UI: User profile + JWT cookie
+
+    Owner->>UI: Configure and save assistant
+    UI->>API: POST /api/user/save-assistant
+    API->>DB: Persist assistant settings
+    UI-->>Owner: Generate embed script
+
     Widget->>API: GET /api/assistant/config/:userId
-    API->>DB: Load public assistant config
-    Widget->>Widget: Capture speech in browser
+    API->>DB: Load public configuration
+    API-->>Widget: Theme and assistant identity
+
+    Widget->>Widget: Capture visitor speech
     Widget->>API: POST /api/assistant/ask
-    API->>DB: Load user and plan data
-    alt Navigation intent matches configured page
-        API-->>Widget: Return navigation action and path
-    else Normal question
-        API->>Gemini: Generate short response
-        Gemini-->>API: Text response
-        API->>DB: Update status and free-plan usage
+    API->>DB: Load configuration and plan usage
+    alt Configured navigation intent
+        API-->>Widget: Return action, path, and spoken response
+        Widget->>Widget: Speak and open path
+    else Business question
+        API->>Gemini: Generate concise contextual response
+        Gemini-->>API: Response text
+        API->>DB: Update usage and Gemini status
         API-->>Widget: Return AI response
+        Widget->>Widget: Display and speak response
     end
-    Widget->>Widget: Speak response with speechSynthesis
 ```
-
-## AI Implementation
-
-SifraAI implements a direct LLM call, not a multi-agent or retrieval-augmented system.
-
-The backend function `generateGeminiResponse` calls the Gemini `generateContent` REST endpoint for `gemini-3.5-flash`. It receives a generated prompt and the user's saved Gemini API key, posts the prompt to Gemini, extracts the first returned text part, and trims the response.
-
-The assistant prompt is assembled in `Server/Controllers/assistant.controller.js` from these stored user fields:
-
-- assistant name
-- business name
-- business type
-- business description
-- tone
-- current visitor message
-
-The prompt instructs the assistant to behave like a fast voice assistant, keep replies under 15 words, and avoid long explanations. The backend also updates `geminiStatus` to `active`, `invalid`, or `quota_exceeded` based on Gemini API outcomes.
-
-Navigation support is implemented before the Gemini call. When `enableNavigation` is true, messages beginning with words such as `open`, `go`, `start`, `show`, `navigate`, or `take me` are matched against configured page keywords. If a page matches, the API returns `{ action: "navigate", path, response }` instead of asking Gemini.
-
-There is no vector database, document retrieval, conversation memory, agent graph, tool execution framework, or model evaluation suite in the current repository.
 
 ## Technology Stack
 
-| Layer | Technologies | Purpose |
+| Layer | Technology | Use in SifraAI |
 |---|---|---|
-| Frontend | React 19, Vite 8, React Router 7 | Dashboard, routing, protected pages, local UI state |
-| Styling | Tailwind CSS 4 through `@tailwindcss/vite`, custom CSS | Dashboard styling and embeddable widget themes |
-| Authentication | Firebase Auth, GoogleAuthProvider, JWT, cookies | Google sign-in on the client and backend session cookie |
-| Backend API | Node.js ESM, Express 5, cookie-parser, CORS | REST endpoints for auth, user config, assistant, and billing |
-| Database | MongoDB, Mongoose 9 | User, assistant configuration, usage, billing records |
-| AI provider | Gemini REST API via `fetch` | Short assistant responses based on saved business context |
-| Payments | Razorpay Checkout, Razorpay Node SDK, HMAC signature verification | Pro-plan order creation and payment verification |
-| Browser APIs | SpeechRecognition, webkitSpeechRecognition, speechSynthesis | Voice input and spoken assistant responses |
-| Tooling | npm, ESLint, nodemon | Dependency management, linting, backend dev reload |
+| Frontend | React 19, React Router 7 | Dashboard pages, protected routes, configuration state, and billing flow |
+| Build and styling | Vite 8, Tailwind CSS 4, custom CSS | Client build pipeline, application UI, and widget themes |
+| Client communication | Axios, Fetch API | Protected dashboard requests and public widget calls |
+| Authentication | Firebase Auth, Google provider, JWT, cookies | Google sign-in and backend session protection |
+| Backend | Node.js ESM, Express 5 | REST API and middleware composition |
+| Persistence | MongoDB, Mongoose 9 | User profiles, assistant configuration, usage, plans, and billing records |
+| AI | Gemini `generateContent` REST API | Short responses grounded in configured business context |
+| Voice | Web Speech API | Browser speech recognition and speech synthesis |
+| Payments | Razorpay Checkout and Node SDK | Order creation, signature verification, and Pro-plan activation |
+| Deployment | Render | Hosted frontend and backend services |
+| Development | npm, ESLint, nodemon | Package management, static analysis, and server reloads |
 
 ## Repository Structure
 
 ```text
-.
-+-- Client/
-|   +-- public/
-|   |   +-- assistant.css
-|   |   +-- assistant.js
-|   |   +-- logo.png
-|   |   +-- mic.svg
-|   +-- src/
-|   |   +-- Components/
-|   |   |   +-- AssistantPreview.jsx
-|   |   |   +-- Navbar.jsx
-|   |   |   +-- ProtectedRoute.jsx
-|   |   +-- pages/
-|   |   |   +-- Billing.jsx
-|   |   |   +-- Builder.jsx
-|   |   |   +-- Home.jsx
-|   |   |   +-- Login.jsx
-|   |   +-- utils/firebase.js
-|   |   +-- App.jsx
-|   |   +-- App.css
-|   |   +-- index.css
-|   |   +-- main.jsx
-|   +-- eslint.config.js
-|   +-- index.html
-|   +-- package-lock.json
-|   +-- package.json
-|   +-- vite.config.js
-+-- Server/
-|   +-- Configs/
-|   |   +-- ConnectDB.js
-|   |   +-- gemini.js
-|   |   +-- razorpay.js
-|   |   +-- token.js
-|   +-- Controllers/
-|   |   +-- assistant.controller.js
-|   |   +-- auth.controller.js
-|   |   +-- billing.controller.js
-|   |   +-- user.controller.js
-|   +-- Middleware/isAuth.js
-|   +-- Models/
-|   |   +-- billing.model.js
-|   |   +-- user.model.js
-|   +-- Routes/
-|   |   +-- assistant.route.js
-|   |   +-- auth.route.js
-|   |   +-- billing.route.js
-|   |   +-- user.route.js
-|   +-- index.js
-|   +-- package-lock.json
-|   +-- package.json
-+-- README.md
+SifraAI/
+|-- Client/
+|   |-- public/
+|   |   |-- assistant.css       # Embeddable widget styling and themes
+|   |   |-- assistant.js        # Widget runtime and browser voice flow
+|   |   |-- logo.png
+|   |   `-- mic.svg
+|   |-- src/
+|   |   |-- Components/         # Navbar, route guard, and assistant preview
+|   |   |-- pages/              # Login, home, builder, and billing screens
+|   |   |-- utils/firebase.js   # Firebase client configuration
+|   |   |-- App.jsx             # Routes, session loading, and service URLs
+|   |   `-- main.jsx
+|   |-- package.json
+|   `-- vite.config.js
+|-- Server/
+|   |-- Configs/                # Database, Gemini, Razorpay, and JWT helpers
+|   |-- Controllers/            # Auth, user, assistant, and billing logic
+|   |-- Middleware/isAuth.js    # JWT cookie verification
+|   |-- Models/                 # User and billing Mongoose schemas
+|   |-- Routes/                 # Express route definitions
+|   |-- index.js                # API bootstrap, CORS, and route mounting
+|   `-- package.json
+`-- README.md
 ```
 
-`Server/node_modules/` is currently tracked in Git, but it is a dependency directory rather than application source and is intentionally omitted from this tree.
+## Getting Started
 
-## Installation
+### Prerequisites
 
-The lockfiles include dependencies that require Node.js 20.19.0 or newer, or Node.js 22.12.0 or newer. The local validation run used Node.js 22.21.0.
+- Node.js 20.19+ or 22.12+
+- npm
+- MongoDB database
+- Firebase project with Google authentication enabled
+- Gemini API key
+- Razorpay credentials if testing billing
 
-### Windows PowerShell
+### Clone and Install
 
 ```powershell
 git clone https://github.com/tusharg007/SifraAI.git
@@ -204,136 +225,119 @@ cd ..\Client
 npm install
 ```
 
-### POSIX Shell
+### Environment Configuration
 
-```bash
-git clone https://github.com/tusharg007/SifraAI.git
-cd SifraAI
+The repository does not include `.env.example` files. Create local `.env` files and keep real credentials out of version control.
 
-cd Server
-npm install
+`Server/.env`
 
-cd ../Client
-npm install
+```dotenv
+PORT=5000
+MONGODB_URL=mongodb://localhost:27017/sifraai
+JWT_SECRET=replace-with-a-long-random-secret
+RAZORPAY_KEY_ID=your-razorpay-key-id
+RAZORPAY_KEY_SECRET=your-razorpay-key-secret
 ```
 
-## Environment Configuration
+`Client/.env`
 
-The repository does not currently include `.env.example` files. The variable names below are derived from source references only. Do not commit real `.env` files.
+```dotenv
+VITE_FIREBASE_API_KEY=your-firebase-api-key
+VITE_RAZORPAY_KEY_ID=your-public-razorpay-key-id
+```
 
-### Server `.env`
+Additional Firebase identifiers are currently configured in `Client/src/utils/firebase.js`. The deployed frontend/backend origins are currently configured in `Client/src/App.jsx`, `Client/public/assistant.js`, and `Server/index.js`.
 
-| Variable | Required | Purpose | Example format |
-|---|---:|---|---|
-| `PORT` | Yes | Express listen port. | `5000` |
-| `MONGODB_URL` | Yes | MongoDB connection string used by Mongoose. | `mongodb+srv://...` or `mongodb://localhost:27017/sifraai` |
-| `JWT_SECRET` | Yes | Secret used to sign and verify 7-day JWT cookies. | `long-random-string` |
-| `RAZORPAY_KEY_ID` | Yes for billing | Razorpay key ID used by the server SDK. | `rzp_test_...` |
-| `RAZORPAY_KEY_SECRET` | Yes for billing | Razorpay secret used for SDK initialization and HMAC payment verification. | `secret-value` |
+### Run Locally
 
-### Client `.env`
-
-| Variable | Required | Purpose | Example format |
-|---|---:|---|---|
-| `VITE_FIREBASE_API_KEY` | Yes | Firebase API key used by the React Firebase client configuration. | `AIza...` |
-| `VITE_RAZORPAY_KEY_ID` | Yes for billing | Public Razorpay key used by Razorpay Checkout in the browser. | `rzp_test_...` |
-
-Firebase `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, and `appId` are currently hard-coded in `Client/src/utils/firebase.js`. Backend and widget URLs are also hard-coded in client files.
-
-## Running Locally
-
-Start the backend first so the React client can reach the API.
-
-### Backend
+Start the API:
 
 ```powershell
 cd Server
 npm run dev
 ```
 
-The backend starts `nodemon index.js`, listens on `PORT`, mounts the API routes, and connects to MongoDB after the HTTP server starts.
-
-### Frontend
+Start the client in a second terminal:
 
 ```powershell
 cd Client
 npm run dev
 ```
 
-The frontend starts the Vite development server.
+The current source points to the hosted Render services. A fully local end-to-end run requires changing the client API URL, widget asset/API URLs, and server CORS origin to local addresses.
 
-For local end-to-end development, the source currently needs URL changes because `Client/src/App.jsx`, `Client/public/assistant.js`, and server CORS settings point to hosted Render URLs rather than localhost values. Those source files were not changed for this README task.
+## Using SifraAI
 
-## Usage
+1. Open the [live application](https://sifraai.onrender.com) and continue with Google.
+2. Open the builder and enter the assistant identity and business context.
+3. Choose a response tone and widget theme.
+4. Add a Gemini API key.
+5. Add website pages with paths and comma-separated navigation keywords.
+6. Save the assistant configuration.
+7. Copy the generated script tag into the target website before `</body>`.
+8. Open the widget, press the microphone, and speak a question or navigation command.
 
-1. Open the React client and continue with Google.
-2. Use the builder to enter assistant and business details.
-3. Select one of the supported tones: `friendly`, `professional`, or `sales`.
-4. Select one of the supported themes: `light`, `dark`, `glass`, or `neon`.
-5. Add a Gemini API key.
-6. Optionally add navigation pages with a page name, path, and comma-separated keywords.
-7. Save the assistant.
-8. Copy the generated script tag and add it before the closing `</body>` tag of a website.
-9. In the embedded widget, press the microphone button and speak a question or navigation command.
+The generated integration follows this shape:
 
-Example navigation configuration:
+```html
+<script
+  src="https://sifraai.onrender.com/assistant.js"
+  data-user-id="YOUR_SIFRAAI_USER_ID"
+></script>
+```
 
-| Page name | Path | Keywords |
-|---|---|---|
-| Pricing | `/pricing` | `pricing, plan, upgrade` |
-| Contact | `/contact` | `contact, support, help` |
+Example navigation setup:
 
-Example visitor phrases supported by the current navigation logic:
-
-- `open pricing`
-- `go contact`
-- `show plans`
-
-Example normal assistant question:
-
-- `What services does this business offer?`
-
-## API Reference
-
-### Health
-
-| Method | Route | Purpose | Auth |
+| Page | Path | Keywords | Example voice command |
 |---|---|---|---|
-| `GET` | `/` | Returns a basic server message. | None |
+| Pricing | `/pricing` | `pricing, plan, upgrade` | `Open pricing` |
+| Contact | `/contact` | `contact, support, help` | `Go to contact` |
+| Services | `/services` | `services, solutions, work` | `Show services` |
 
-### Authentication
+## API Surface
 
-| Method | Route | Purpose | Request body | Response |
-|---|---|---|---|---|
-| `POST` | `/api/auth/google` | Creates or finds a user and sets the JWT cookie. | `{ "name": "...", "email": "..." }` | User document |
-| `GET` | `/api/auth/logout` | Clears the JWT cookie. | None | Status message |
+### Health and Authentication
 
-### User
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/` | Public | Basic backend health response |
+| `POST` | `/api/auth/google` | Public | Create or reuse a user and set the JWT cookie |
+| `GET` | `/api/auth/logout` | Public | Clear the authentication cookie |
 
-| Method | Route | Purpose | Auth | Request body |
-|---|---|---|---|---|
-| `GET` | `/api/user/current-user` | Loads the authenticated user. | JWT cookie | None |
-| `POST` | `/api/user/save-assistant` | Saves assistant configuration and marks setup complete. | JWT cookie | Assistant fields, Gemini key, and pages |
+### User and Assistant
 
-### Public Assistant
-
-| Method | Route | Purpose | Auth | Request body |
-|---|---|---|---|---|
-| `GET` | `/api/assistant/config/:userId` | Returns assistant configuration without `geminiApiKey`. | None | None |
-| `POST` | `/api/assistant/ask` | Handles navigation intent or asks Gemini. | None | `{ "message": "...", "userId": "...", "currentPath": "..." }` |
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/user/current-user` | JWT cookie | Load the authenticated user profile |
+| `POST` | `/api/user/save-assistant` | JWT cookie | Persist assistant settings, pages, and Gemini key |
+| `GET` | `/api/assistant/config/:userId` | Public | Load embeddable widget configuration without exposing the Gemini key |
+| `POST` | `/api/assistant/ask` | Public | Resolve navigation or generate an assistant response |
 
 ### Billing
 
-| Method | Route | Purpose | Auth | Request body |
-|---|---|---|---|---|
-| `POST` | `/api/billing/order` | Creates a Razorpay order for the requested plan. | JWT cookie | `{ "plan": "pro" }` |
-| `POST` | `/api/billing/verify` | Verifies Razorpay signature and upgrades the user to `pro`. | JWT cookie | Razorpay callback fields |
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `POST` | `/api/billing/order` | JWT cookie | Create a Razorpay order for the Pro plan |
+| `POST` | `/api/billing/verify` | JWT cookie | Verify the Razorpay signature and activate Pro access |
 
-## Testing
+## AI and Voice Design
 
-There are no dedicated test scripts in the current `Client/package.json` or `Server/package.json`.
+SifraAI deliberately uses a direct and understandable inference path:
 
-Validation commands available from the current repository:
+1. Validate the message and user identifier.
+2. Load the owner's assistant configuration and usage state.
+3. Check the free-plan limit or Pro expiry.
+4. Resolve configured navigation commands first.
+5. Build a Gemini prompt from business context, tone, and the visitor's question.
+6. Request a response under 15 words for fast voice playback.
+7. Track Gemini provider status and free-plan usage.
+8. Return the text to the widget for visible and spoken output.
+
+This is a direct LLM integration. The repository does not currently implement retrieval-augmented generation, embeddings, a vector database, conversation memory, or an agent framework.
+
+## Validation and Testing
+
+The client provides lint and production-build checks:
 
 ```powershell
 cd Client
@@ -341,61 +345,70 @@ npm run lint
 npm run build
 ```
 
-The backend does not define a test, lint, or build script. A runtime check requires valid server environment variables and external services.
+There is no automated test suite in the current client or server package scripts. Backend runtime validation requires configured environment variables and access to MongoDB and the relevant external providers.
 
-## Deployment
+## Deployment Notes
 
-There are no Docker, Vercel, Render, or CI deployment configuration files in the repository.
+The current application is deployed as two Render services:
 
-The source contains hosted Render URLs in:
+- the Vite client is served from `https://sifraai.onrender.com`;
+- the Express API is served from `https://sifraai-backend.onrender.com`;
+- private API CORS permits the deployed frontend origin with credentials;
+- public assistant routes permit cross-origin widget requests so the script can be embedded on other websites;
+- widget JavaScript, CSS, logo, and microphone assets are served from the deployed frontend.
 
-- `Client/src/App.jsx`
-- `Client/public/assistant.js`
-- `Server/index.js`
-
-Those URLs indicate the application is configured to call hosted frontend/backend origins, but this README does not claim that any deployment is currently live or healthy.
+There is no Render blueprint, Dockerfile, or CI workflow in the repository, so deployment settings are managed outside the tracked project files.
 
 ## Security and Data Handling
 
-- `.env` files are ignored by the client and server `.gitignore` files.
-- The backend signs JWT cookies with `JWT_SECRET` and verifies them in `isAuth`.
-- Protected user and billing routes require a valid JWT cookie.
-- The public assistant config endpoint excludes `geminiApiKey` with `.select("-geminiApiKey")`.
-- Gemini API errors update the user's `geminiStatus` to help identify invalid keys or quota issues.
-- Razorpay payment verification uses an HMAC SHA-256 signature check before updating the plan.
-- Free-plan usage is tracked with `totalMessages` and `requestLimit`.
+Implemented safeguards include:
 
-Current security limitations:
+- JWT verification on protected user and billing routes;
+- ignored local `.env` files for client and server secrets;
+- omission of `geminiApiKey` from the public assistant configuration query;
+- Razorpay HMAC SHA-256 signature verification before plan upgrades;
+- explicit private and public CORS policies for dashboard and widget traffic;
+- stored usage counters and request limits for free accounts;
+- provider-state tracking for invalid Gemini keys and exhausted quota.
 
-- The auth cookie is configured with `httpOnly: false`, so client-side scripts can read it.
-- The public assistant ask endpoint accepts `userId` without additional origin or tenant verification.
-- User-provided Gemini API keys are stored directly in MongoDB; there is no encryption layer in the current code.
-- There is no rate limiting middleware.
-- There is no request schema validation library.
-- CORS origins and hosted URLs are hard-coded rather than environment-driven.
-- `Client/index.html` includes a hard-coded assistant embed script for a specific user ID.
+Current hardening opportunities:
 
-## Known Limitations
+- configure the authentication cookie as `httpOnly`;
+- encrypt user-provided Gemini keys at rest;
+- add rate limiting to the public assistant endpoint;
+- validate request bodies with schemas;
+- move service origins and Firebase identifiers into environment configuration;
+- add stronger tenant/origin controls around public assistant requests.
 
-- No automated tests are defined.
-- No root-level deployment configuration or CI workflow is present.
-- No `.env.example` files are present.
-- No root `LICENSE` file is present.
-- `Server/node_modules/` is tracked in Git.
-- Backend startup depends on required environment variables, but the app does not validate them before listening.
-- `user.plan === "free"` is used in the pro-expiry branch where assignment appears intended, so expired pro users may not be downgraded as expected.
-- The widget sends no `currentPath`, while the backend can compare `req.body.currentPath` for already-open navigation behavior.
-- Browser speech recognition support varies by browser.
-- The widget speech synthesis language is currently set to `hi-IN`, while recognition is set to `en-US`.
+## Current Limitations
+
+- Browser speech-recognition availability and behavior vary by browser.
+- Recognition currently uses `en-US`, while speech synthesis is configured as `hi-IN`.
+- The widget sends no `currentPath`, although the backend supports checking it for already-open pages.
+- The Pro-expiry branch contains a comparison where a plan assignment appears intended.
+- There are no automated unit, integration, or end-to-end tests.
+- There are no checked-in deployment or CI definitions.
+- The project does not yet provide `.env.example` files.
+- `Server/node_modules/` is currently tracked in Git and should be removed from version control in a future maintenance pass.
 
 ## Roadmap
 
-- Add `.env.example` files for client and server configuration.
-- Move hosted URLs and CORS origins into environment variables.
-- Add request validation for auth, assistant, billing, and public widget endpoints.
-- Add backend tests for auth, assistant configuration, navigation matching, and billing verification.
-- Add frontend tests for protected routing, builder validation, and billing behavior.
-- Add rate limiting for public assistant routes.
-- Encrypt stored user Gemini API keys.
-- Remove tracked dependency folders from version control.
-- Add deployment configuration after the intended hosting target is finalized.
+- Add schema validation and rate limiting across public endpoints.
+- Encrypt saved Gemini API keys and harden cookie settings.
+- Make frontend, backend, CORS, Firebase, and voice-language settings environment-driven.
+- Add backend tests for authentication, navigation matching, plan enforcement, and billing verification.
+- Add frontend tests for protected routing, builder validation, widget behavior, and billing states.
+- Add end-to-end coverage for the embedded voice-assistant workflow.
+- Improve multilingual recognition and synthesis configuration.
+- Add deployment manifests and automated CI checks.
+- Remove tracked dependency output and add complete environment templates.
+
+---
+
+<div align="center">
+
+Built as a full-stack voice AI product with React, Express, MongoDB, Gemini, Firebase, Razorpay, and the Web Speech API.
+
+**[Try SifraAI](https://sifraai.onrender.com)**
+
+</div>
