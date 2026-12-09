@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Newsletter and terms (div layout)</title></head>
+<body><h1>Join the list</h1>
+<form id="f" method="post" action="/api/wild2">
+<div><span>Your name</span> <input name="who"></div>
+<div><span>Work email</span> <input name="mail" type="email"></div>
+<div role="checkbox" aria-checked="false" tabindex="0" id="agree" onclick="var on=this.getAttribute('aria-checked')!=='true';this.setAttribute('aria-checked',on);document.getElementById('agreeval').value=on?'on':''">I accept the terms</div>
+<input type="hidden" id="agreeval" name="agree" value="">
+<div role="button" tabindex="0" onclick="document.getElementById('f').requestSubmit()">Join now</div>
+</form><!--AGENT--></body></html>
