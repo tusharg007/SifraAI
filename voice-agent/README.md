@@ -61,6 +61,10 @@ python server.py
 
 Open http://127.0.0.1:8765, click **Mic**, and talk (or type). Without a model it still runs, with keyword search for answers.
 
+### Session recording (for debugging)
+
+On your own machine every conversation is recorded in `results/sessions/<day>.jsonl`: what Whisper heard (with the audio clip in `results/sessions/audio/`), what the page acted on, which form field an answer went to, and what Sifra said, each with its turn id. `python tests/sessions.py` prints the latest conversation with the route, intent and model of every turn, joined from the traces. The panel shows "Recording on (debug)" while it is on. `SIFRA_RECORD_SESSIONS=0` turns it off. On a host it is off unless `SIFRA_RECORD_SESSIONS=1`, because visitors' names and emails would be stored there; the folder is never committed.
+
 ### Deploy on Render (free plan)
 
 The free plan has no GPU and 512 MB of memory, so the deployed copy uses hosted models for everything: Groq/Gemini for answers and Groq Whisper for hearing. The server needs only the Python standard library.
@@ -258,6 +262,9 @@ python tests/voice_eval.py                # spoken audio, Windows only
 python tests/guard_eval.py                # guardrails: tuned + held-out sets, wrong refusals
 python tests/tier_eval.py                 # fast/big decision, and fallback past rate-limited, retired and down providers
 python tests/live_check.py <url>         # smoke test of a deployed copy (seven typed turns)
+python tests/render_check.py <url>       # full check of a deployed copy: privacy, typed, voice, spoken application, speech, demo limit
+python tests/form_edit_eval.py           # corrections in the middle of a form, spelled names, intro spoken once
+python tests/sessions.py [--all]         # read back recorded sessions (what was heard, what Sifra said, route and model per turn)
 ```
 
 ## Files

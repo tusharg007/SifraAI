@@ -32,6 +32,12 @@ import threading as _threading
 _demo_lock = _threading.Lock()
 
 ROOT = Path(__file__).parent
+# Session recording for debugging: every line of the conversation (what was heard, what Sifra said) and the audio
+# of each spoken turn, in results/sessions/. On by default on your own machine; off on a host (visitors' words
+# would be stored there) unless SIFRA_RECORD_SESSIONS=1. SIFRA_RECORD_SESSIONS=0 turns it off locally.
+_rec = os.environ.get("SIFRA_RECORD_SESSIONS", "")
+RECORD = _rec == "1" or (_rec != "0" and not BEHIND_PROXY)
+SESSIONS = Path(os.environ.get("SIFRA_SESSIONS", ROOT / "results" / "sessions"))
 SITE = ROOT / "site"
 
 # ---- observability: one JSON line per pipeline stage, tied to the page's turn id ----
@@ -71,10 +77,28 @@ def used():
     return {k: v for k, v in out.items() if v}
 
 
+def session_line(rec, audio=None, ext="webm"):
+    """Append one line to today's session log; with audio, save the clip beside it. Never raises."""
+    if not RECORD:
+        return
+    try:
+        day = time.strftime("%Y-%m-%d")
+        (SESSIONS / "audio").mkdir(parents=True, exist_ok=True)
+        rec = dict(rec, ts=round(time.time(), 3), clock=time.strftime("%H:%M:%S"))
+        if audio:
+            name = f"{day}_{time.strftime('%H%M%S')}_{(rec.get('turn') or 'noturn')[:12]}.{ext}"
+            (SESSIONS / "audio" / name).write_bytes(audio)
+            rec["audio"] = "audio/" + name
+        with open(SESSIONS / f"{day}.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + chr(10))
+    except Exception:
+        pass
+
+
 def pipeline():
     """Which component runs each stage right now (for the Trace tab and /api/config)."""
     d = voice.describe()
-    return {"stt": d["stt"], "llm": models.describe(),
+    return {"stt": d["stt"], "llm": models.describe(), "record": RECORD,
             "router": "rules first, model for the rest", "guard": "patterns, then a safety model's label (harmful, self-harm, jailbreak, abuse)",
             "tts": d["tts"]}
 AGENT = ROOT / "agent"
@@ -373,6 +397,10 @@ class H(BaseHTTPRequestHandler):
                 text, used, errors = voice.transcribe(body, self.headers.get("Content-Type", ""), unquote(self.headers.get("X-Sifra-Prompt", "")), prefer, keys)
                 trace(turn, "stt", ms=ms(), ok=True, provider=used, fell_back_from=list(errors) or None,
                       audio_kb=round(len(body) / 1024, 1), empty=not text, visitor_key=own)
+                ctype = (self.headers.get("Content-Type", "") or "").split(";")[0]
+                session_line({"visitor": self.headers.get("X-Sifra-Visitor", "")[:64], "turn": turn, "who": "heard",
+                              "text": text, "provider": used, "ms": ms(), "prompt": unquote(self.headers.get("X-Sifra-Prompt", ""))[:200]},
+                             audio=body, ext={"audio/wav": "wav", "audio/ogg": "ogg", "audio/mp4": "m4a"}.get(ctype, "webm"))
                 return self._json(200, {"text": text, "provider": used, "fell_back_from": errors})
             if path == "/api/voice/tts":
                 d = json.loads(body or b"{}")
@@ -436,6 +464,13 @@ class H(BaseHTTPRequestHandler):
         if urlparse(self.path).path.startswith(("/api/voice/", "/api/demo/")):
             return self._voice(urlparse(self.path).path, body)
         raw = body.decode("utf-8", "replace")
+        if urlparse(self.path).path == "/api/session":   # a line of the conversation, for debugging (see RECORD)
+            try:
+                d = json.loads(raw or "{}")
+                session_line({k: str(d.get(k, ""))[:2000] for k in ("visitor", "turn", "who", "text", "path", "field")})
+            except Exception:
+                pass
+            return self._json(200, {"ok": RECORD})
         if urlparse(self.path).path == "/api/trace":
             try:
                 d = json.loads(raw or "{}")

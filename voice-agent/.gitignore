@@ -8,3 +8,4 @@ tests/audio/
 results/tts_cache/
 resume/
 ROLE_FIT.md
+results/sessions/

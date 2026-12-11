@@ -103,17 +103,17 @@
   /* ---------- speaking / UI ---------- */
   let ui = null;
   let speaking = 0;
-  function say(text) {
+  function say(text, opts) {
     S.log.push({ who: 'agent', text, t: Date.now(), form: !!S.task }); S.seq++; save();
-    renderLog();
-    speakAloud(text, { private: !!S.task });   // during a form the sentence may hold the visitor's details: never cached
+    renderLog(); record('agent', text);
+    speakAloud(text, Object.assign({ private: !!S.task }, opts));   // during a form the sentence may hold the visitor's details: never cached
   }
   /* the next sentence of a streamed answer: joins the same chat bubble and is spoken as soon as it arrives */
   function sayMore(text) {
     const m = S.log[S.log.length - 1];
     if (!m || m.who !== 'agent') return say(text);
     m.text += ' ' + text; S.seq++; save();
-    renderLog();
+    renderLog(); record('agent', text);
     speakAloud(text, { private: !!S.task });
   }
   /* What the server offers without a visitor key: {stt: bool, tts: first provider with a server key, or 'browser'} */
@@ -157,7 +157,10 @@
           stage('tts', { ok: true, ms: tnow() - t0, provider: lastVoice, cached: r.headers.get('X-Sifra-Cached') === '1', fell_back_from: r.headers.get('X-Sifra-Fell-Back-From') }, tr);
           return r.blob();
         })).catch(() => null);
-    const firstSound = provider => { if (tr && !tr.ended && tr.first_sound_ms === undefined) { tr.first_sound_ms = tnow() - tr.t0; stage('first_sound', { provider }, tr); } };
+    const firstSound = provider => {
+      if (opts && opts.onHeard) { try { opts.onHeard(); } catch (e) { /* never break speech */ } }   // sound really started (not blocked by autoplay)
+      if (tr && !tr.ended && tr.first_sound_ms === undefined) { tr.first_sound_ms = tnow() - tr.t0; stage('first_sound', { provider }, tr); }
+    };
     speakQ = speakQ.then(async () => {                  // sentences play in order, none is cut off
       try {
         if (gen !== speakGen) return;
@@ -244,7 +247,7 @@
   function showCredit() {   // names the voice in use; the ElevenLabs free plan asks for this attribution
     const c = ui && ui.root.querySelector('.sf-credit');
     const p = lastVoice || (voiceInfo && ttsServer(voiceInfo) && prefs.tts !== 'auto' ? prefs.tts : voiceInfo && voiceInfo.tts !== 'browser' && prefs.tts !== 'browser' ? voiceInfo.tts : '');
-    if (c) c.textContent = PROVIDER_NAMES[p] ? 'Voice by ' + PROVIDER_NAMES[p] : '';
+    if (c) c.textContent = (PROVIDER_NAMES[p] ? 'Voice by ' + PROVIDER_NAMES[p] : '') + (typeof recordOn !== 'undefined' && recordOn ? (PROVIDER_NAMES[p] ? ' · ' : '') + 'Recording on (debug)' : '');
   }
   function renderDemo() {
     const d = ui && ui.root.querySelector('.sf-demo'); if (!d) return;
@@ -271,6 +274,18 @@
     const last = who => ([...S.log].reverse().find(m => m.who === who) || {}).text || '';
     ui.root.querySelector('.sf-user-text').textContent = last('user');
     ui.root.querySelector('.sf-ai-text').textContent = last('agent');
+  }
+  /* Session recording for debugging: when the server has it on (local default), each line of the conversation
+     is sent to results/sessions/ with its turn id, so a bad turn can be replayed next to its trace. */
+  var recordOn = false;   // var, not let: showCredit() may read it before this line has run
+  function loadRecordFlag() { realFetch('/api/config').then(r => r.json()).then(c => { recordOn = !!(c && c.record); showCredit(); }).catch(() => { }); }
+  function record(who, text) {
+    if (!recordOn) return;
+    try {
+      realFetch('/api/session', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitor: visitorId(), turn: (turn && turn.turn) || '', who, text: String(text).slice(0, 2000), path: location.pathname,
+                               field: S.task && S.task.awaiting && S.task.awaiting.key || '' }) }).catch(() => { });
+    } catch (e) { /* recording must never break the agent */ }
   }
   /* the Trace tab: what each component is, then each recent turn stage by stage (timings only, no words) */
   let pipe = null;
@@ -588,7 +603,9 @@
   function stopListening() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (e) { /* already stopped */ } setMic(); } }
   function toggleVoice() {
     S.voice = !S.voice; save();
-    if (S.voice) { stopSpeaking(); if (!S.greetSpoken) { S.greetSpoken = true; save(); speakAloud(greeting()); } else listen(); } else { stopListening(); stopSpeaking(); releaseMic(); }
+    // The intro is spoken on page load if the browser allows sound. Only if it was never heard (autoplay blocked)
+    // does turning the mic on speak it; otherwise a short cue, so the visitor doesn't hear the same intro twice.
+    if (S.voice) { stopSpeaking(); if (!S.greetSpoken) { S.greetSpoken = true; save(); speakAloud(greeting()); } else speakAloud("I'm listening."); } else { stopListening(); stopSpeaking(); releaseMic(); }
     setMic();
   }
 
@@ -873,6 +890,24 @@
   const isSkip = u => /^(skip|none|no thanks|pass|leave (it )?blank|not applicable|n\/a)\b/i.test(u.trim());
 
   /* parse a spoken answer for a field; returns {ok,value} or {ok:false,say} */
+  /* letters spelled out become words: "T-U-S-H-A-R G-H-O-S-H" -> "Tushar Ghosh". Words split on commas or on
+     groups joined by hyphens or dots; a run of bare single letters is one word. Anything else is left as it is. */
+  function unspell(u) {
+    const groups = u.split(/\s*\b(?:space|then|next word)\b\s*|\s*;\s*/i).map(g => g.trim().replace(/^,|,$/g, '').trim()).filter(Boolean);
+    const out = [];
+    for (const g of groups) {
+      const toks = g.split(/[\s,]+/).filter(Boolean);
+      if (!toks.length || !toks.every(x => /^([a-z][-.]?)+$/i.test(x))) return u;
+      const bare = toks.every(x => x.replace(/[-.]/g, '').length === 1);                       // "T U S H A R"
+      const joined = toks.every(x => /[-.]/.test(x) && x.replace(/[-.]/g, '').length > 1);     // "T-U-S-H-A-R G-H-O-S-H"
+      let words;
+      if (bare) { if (toks.length <= 2 && groups.length === 1) return u; words = [toks.join('')]; }   // "A. B." are initials
+      else if (joined) words = toks;
+      else return u;                                                                               // ordinary words: not spelling
+      words.forEach(w => { const c = w.replace(/[-.]/g, '').toLowerCase(); out.push(c[0].toUpperCase() + c.slice(1)); });
+    }
+    return out.length ? out.join(' ') : u;
+  }
   function parseAnswer(f, text) {
     let u = text.trim().replace(/^(my [a-z ]{2,30}? is|it'?s|it is|i am|i'?m|this is|the answer is|call me|answer is)\s+/i, '').replace(/[.]+$/, '');
     const lab = norm(f.label), el = byId(f.id);
@@ -893,6 +928,7 @@
     if (f.type === 'date') { const d = dateFromSpeech(u); if (!d) return { ok: false, say: 'Please give me a date, like 12 December 2026.' }; return { ok: true, value: d }; }
     if (f.type === 'number') { let n = (u.match(/\b\d+\b/) || [])[0]; if (!n) { const w = wordsToInt(u); n = w === null ? null : String(w); } if (!n) return { ok: false, say: 'Please give me a number.' }; return { ok: true, value: n }; }
     if (f.type === 'url') { const v = u.replace(/\s+/g, ''); return { ok: true, value: /^https?:/.test(v) ? v : 'https://' + v }; }
+    if (/name/.test(lab)) u = unspell(u.replace(/^(?:it'?s\s+)?spelled\s+|^(?:my name is\s+)?spelt\s+/i, ''));
     if (/name/.test(lab) && u === u.toLowerCase()) u = u.replace(/\b[a-z]/g, c => c.toUpperCase());
     if (!u) return { ok: false, say: "I didn't hear anything. Please say it again." };
     return { ok: true, value: u };
@@ -1271,6 +1307,48 @@
     }
   }
 
+  /* ---- corrections while the form is being filled ("correct my name", "you got my name wrong",
+     "change my email to ...", "my name is ..."). Without this, the sentence was taken as the answer to the
+     question being asked, e.g. "correct my name" checked as an email address. ---- */
+  const EDIT_WORDS = /\b(change|edit|correct|update|fix|redo|re-?enter|replace)\b|\b(wrong|incorrect|misspell?ed|misspelt|mistyped|misheard|not right|not correct|mistake)\b/i;
+  const FIELD_SYN = [[/\b(phone|cell|contact number)\b/g, 'phone mobile number'], [/\b(college|uni|university|institute)\b/g, 'college university'],
+                     [/\b(mail|e-mail)\b/g, 'email'], [/\b(surname|last name|first name|spelling of my name)\b/g, 'name'], [/\b(year|graduation)\b/g, 'graduation year']];
+  function namedField(form, text) {   // the form field an utterance talks about, or null
+    let u = ' ' + text.toLowerCase() + ' '; FIELD_SYN.forEach(([re, w]) => { u = u.replace(re, w); });
+    const ranked = form.fields.filter(f => !f.blocked).map(f => ({ f, s: Math.max(overlap(f.label, u), overlap(u.replace(EDIT_WORDS, ' '), f.label)) })).sort((a, b) => b.s - a.s);
+    return ranked.length && ranked[0].s >= 0.5 && (ranked.length < 2 || ranked[0].s > ranked[1].s) ? ranked[0].f : null;
+  }
+  const isNameField = f => /name/i.test(f.label) && f.kind === 'text' && f.type !== 'email';
+  function editMidForm(t, u, cur) {
+    const { form } = currentForm(t); if (!form) return false;
+    const said = u.trim();
+    let value = (said.match(/\b(?:to|is|as|should be)\s+(.+)$/i) || [])[1];
+    if (value && EDIT_WORDS.test(value)) value = null;                     // "my name is wrong" is not the name "Wrong"
+    const words = said.split(/\s+/).length;
+    const asks = EDIT_WORDS.test(said) && words <= 14;                    // long free-text answers ("I want to change how...") stay answers
+    // "my name is Tushar" while being asked for the email: a correction only if it names a different field
+    const statement = !asks && /^(?:no,?\s+|sorry,?\s+|actually,?\s+)?my\s+[a-z ]{2,30}?\s+(?:is|should be)\s+/i.test(said);
+    if (!asks && !statement) return false;
+    let f = namedField(form, said.replace(/\b(?:to|is|as|should be)\s+.+$/i, ''));
+    if (!f && asks && words <= 8 && /\b(that|it|this|previous|last one|the last)\b/i.test(said)) f = form.fields.find(x => x.key === t.lastKey) || null;
+    if (statement && (!f || f.key === cur.key)) return false;            // "my email is ..." for the email question is just the answer
+    if (!f && words > 8) return false;                                   // a longer sentence naming no field is an answer
+    if (!f) { say("Which answer should I change? For example, say change my name. " + question(cur)); return true; }
+    if (f.key === cur.key) { if (value) return false; say('Sure. ' + question(cur)); return true; }   // "wait, change that": ask again
+    delete t.answers[f.key];
+    if (f.kind === 'text') { const el = byId(f.id); if (el) setValue(el, ''); }
+    let done = false;
+    if (value) {
+      const p = parseAnswer(f, value);
+      if (p.ok) { const r = applyAnswer(f, p.value); if (r.ok) { t.answers[f.key] = (f.kind === 'select' || f.kind === 'radio') ? p.value.label : p.value; t.lastKey = f.key; done = true; } }
+    }
+    const label = f.label.replace(/[*:]/g, '').trim().toLowerCase().replace(/^your\s+/, '');   // "Your full name" -> "your full name", not "your your
+    if (done) { t.reask = { key: cur.key, msg: 'Done, I changed your ' + label + ' to ' + t.answers[f.key] + '.' }; }
+    else t.reask = { key: f.key, msg: 'Sure, let\'s fix your ' + label + '.' + (isNameField(f) ? ' You can say it again, or spell it letter by letter.' : '') };
+    t.awaiting = null; t.phase = 'collect'; save();
+    return true;
+  }
+
   /* editing during the confirmation step: "change my email to ..." */
   function handleEdit(t, u) {
     const { form } = currentForm(t); if (!form) return false;
@@ -1278,7 +1356,7 @@
     const m = target.match(/^(.*?)\s+(?:to|is|as)\s+(.+)$/i); const fieldText = m ? m[1] : target;
     const ranked = form.fields.filter(f => !f.blocked).map(f => ({ f, s: overlap(fieldText, f.label) })).sort((a, b) => b.s - a.s);
     if (!ranked.length || ranked[0].s < 0.5) { say("Which field would you like to change? For example, say change email."); t.awaiting = { kind: 'confirm', actionId: t.awaiting.actionId, formId: t.awaiting.formId }; return true; }
-    const f = ranked[0].f; delete t.answers[f.key]; t.reask = { key: f.key, msg: '' }; t.phase = 'collect'; t.awaiting = null;
+    const f = ranked[0].f; delete t.answers[f.key]; t.reask = { key: f.key, msg: isNameField(f) ? 'You can say it again, or spell it letter by letter.' : '' }; t.phase = 'collect'; t.awaiting = null;
     if (m) { const p = parseAnswer(f, m[2]); if (p.ok) { const r = applyAnswer(f, p.value); if (r.ok) { t.answers[f.key] = (f.kind === 'select' || f.kind === 'radio') ? p.value.label : p.value; t.reask = null; } } }
     if (f.kind === 'text') { const el = byId(f.id); if (el && !t.answers[f.key]) setValue(el, ''); }
     save(); return true;
@@ -1292,7 +1370,7 @@
     if (!turn || turn.ended || turn.handled) startTurn('text');   // a spoken turn was already opened when listening ended
     const tr = turn; tr.handled = true;
     try {
-      S.log.push({ who: 'user', text, t: Date.now(), form: !!(S.task && S.task.awaiting) }); save(); renderLog();
+      S.log.push({ who: 'user', text, t: Date.now(), form: !!(S.task && S.task.awaiting) }); save(); renderLog(); record('user', text);
       if (!(await demoTurn(true))) { stage('route', { source: 'demo_limit' }); S.task = null; token = null; save(); say(DEMO_END); showTab('key'); return; }   // out of free turns
       if (!anyKey() && !demo.unlimited && demo.limit && demo.limit - demo.used === 2) setTimeout(() => say('Just so you know, 2 free turns are left. Add your API key in the Key tab to keep going.'), 0);
       const t = S.task;
@@ -1347,12 +1425,13 @@
     if (a.kind === 'answer') {
       const { form } = currentForm(t); const f = form && form.fields.find(x => x.key === a.key);
       if (!f) { t.awaiting = null; save(); return; }
+      if (editMidForm(t, u, f)) return;
       if (isSkip(u) && !f.required) { t.answers[f.key] = ''; t.awaiting = null; t.reask = null; save(); return; }
       if (isSkip(u) && f.required) { say('That one is required, so I can\'t skip it. ' + question(f)); return; }
       const p = parseAnswer(f, u); if (!p.ok) { say(p.say); return; }
       if (f.kind === 'checkbox' && !p.value && f.required) { say("I can't continue without that agreement. Say yes to agree, or cancel."); return; }
       const r = applyAnswer(f, p.value); if (!r.ok) { say("I couldn't fill that field (" + r.why + ')'); return; }
-      t.answers[f.key] = (f.kind === 'select' || f.kind === 'radio') ? p.value.label : p.value; t.awaiting = null; t.reask = null; save(); return;
+      t.answers[f.key] = (f.kind === 'select' || f.kind === 'radio') ? p.value.label : p.value; t.lastKey = f.key; t.awaiting = null; t.reask = null; save(); return;
     }
     if (a.kind === 'confirm') {
       if (isAffirm(u)) {
@@ -1386,15 +1465,16 @@
     catch (e) { console.error(e); } finally { busy = false; if (turn && !turn.ended) { turn.done = true; if (!speaking) endTurn(); } }
   }
   function boot() {
-    buildUI(); busy = !!(S.task && !S.task.awaiting); llmReady(); voiceStatus(); loadGuard();
+    buildUI(); busy = !!(S.task && !S.task.awaiting); llmReady(); voiceStatus(); loadGuard(); loadRecordFlag();
     demoTurn(false).then(() => {   // first visit: open, and say how the demo works and how to unlock it
-      if (!S.greeted) { S.greeted = true; save(); openPanel(true); say(greeting()); S.log[S.log.length - 1].form = true; save(); }   // the intro is not conversation memory
+      if (!S.greeted) { S.greeted = true; save(); openPanel(true); say(greeting(), { onHeard: () => { S.greetSpoken = true; save(); } }); S.log[S.log.length - 1].form = true; save(); }   // the intro is not conversation memory
     });
     resume().then(listenSoon);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   /* test / debugging surface */
+  window.__sifraTest = { unspell, editWords: EDIT_WORDS };
   window.__sifra = {
     hear, listen, llmReady, tools, callTool, observe,
     traces: () => (S.traces || []).concat(turn && !turn.ended ? [turn] : []),

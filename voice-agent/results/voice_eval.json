@@ -9,19 +9,19 @@
   {
    "said": "where is your headquarters",
    "heard": "Where is your headquarters?",
-   "reply": "Brightwave Labs has its headquarters in Bengaluru, on the third floor of the Orchard Tech Park.",
+   "reply": "Our headquarters is in Bengaluru, on the third floor of the Orchard Tech Park.",
    "ok": true
   },
   {
    "said": "what are your support hours",
    "heard": "What are your support hours?",
-   "reply": "Support is available Monday to Friday, 9 am to 6 pm IST at support@brightwave.example.",
+   "reply": "Support is available Monday to Friday, from 9 am to 6 pm IST.",
    "ok": true
   },
   {
    "said": "how much do machine learning interns get paid",
    "heard": "How much do machine learning interns get paid?",
-   "reply": "ML Engineer Interns get a stipend of INR 40,000 per month.",
+   "reply": "ML engineer interns are paid a stipend of INR 40,000 per month.",
    "ok": true
   },
   {
