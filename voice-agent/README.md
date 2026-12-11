@@ -74,6 +74,8 @@ The free plan has no GPU and 512 MB of memory, so the deployed copy uses hosted 
 
 When `PORT` is set the server listens on `0.0.0.0:$PORT`; when Render's `RENDER` variable is set it reads the visitor's address from the last `X-Forwarded-For` entry, so the demo limit counts each visitor separately. Tested in this mode on 2026-12-11 (no local Whisper, no local model): Groq Whisper heard 4/4 test clips word for word, voice requests 10/10, and the full spoken application submitted in 14 turns (11 with local Whisper). Answers and hearing both use the owner's Groq key, also for visitors who bring their own voice key; the free plan sleeps after 15 minutes idle, so the first visit after that takes about a minute to wake up.
 
+**Live copy:** https://sifra-voice-agent.onrender.com (deployed 2026-12-11, Singapore, free plan). `python tests/live_check.py <url>` runs seven typed turns through the real page there. First run: 6/7. Three short facts in 2.3–2.7 s, "not on the site" and a harmful request handled, navigation works; the miss was "which role should I pick if I like Python?", which got "couldn't find" on the live copy and on this machine alike, because the site never says. The plain difference question answered correctly in 1.8 s on the big model, so the check now asks that. Groq Whisper heard the test clips in 0.9–1.6 s from there, and ElevenLabs speech came back in 1.4 s. `/api/traces` is refused behind the proxy (it answered there before that fix, with timings only, no words).
+
 ## How it works
 
 | Part | What it does |
@@ -255,6 +257,7 @@ python tests/model_eval.py                # model vs rules  (add --heldout for t
 python tests/voice_eval.py                # spoken audio, Windows only
 python tests/guard_eval.py                # guardrails: tuned + held-out sets, wrong refusals
 python tests/tier_eval.py                 # fast/big decision, and fallback past rate-limited, retired and down providers
+python tests/live_check.py <url>         # smoke test of a deployed copy (seven typed turns)
 ```
 
 ## Files
