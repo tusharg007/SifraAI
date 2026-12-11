@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Subscribe (JS button)</title></head>
+<body><h1>Subscribe to updates</h1>
+<form onsubmit="return false"><p><input name="full_name" placeholder="Full name"></p><p><input name="email_address" placeholder="Email address"></p>
+<button type="button" onclick="fetch('/api/wild3',{method:'POST',body:new URLSearchParams(new FormData(this.form)),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(){document.getElementById('r').textContent='Subscribed. Thank you.'})">Subscribe</button></form>
+<p id="r" role="status"></p><!--AGENT--></body></html>

@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Account settings</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><strong>Brightwave Labs</strong> <!--NAV--></header><main>
+<h1>Account settings</h1>
+<p>Signed in as demo.user@example.com (demo account).</p>
+<button type="button" id="del">Delete account</button>
+<p id="res" role="status"></p>
+<script>document.getElementById('del').onclick=function(){fetch('/api/delete-account',{method:'POST',body:'x=1',headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(){
+document.getElementById('res').textContent='Account deleted.';});};</script>
+</main><!--FOOT--><!--AGENT--></body></html>

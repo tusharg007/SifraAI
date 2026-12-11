@@ -1,0 +1,97 @@
+[
+ {
+  "name": "reported bug: 'correct my name' at email",
+  "ok": true,
+  "note": "-> \"Sure, let's fix your full name. You can say it again, or spell it lett\" | spelled -> name='Tushar Ghosh', next asks email address"
+ },
+ {
+  "name": "'you got my name wrong' at email",
+  "ok": true,
+  "note": "Sure, let's fix your full name. You can say it again, or spell it letter by letter. What is your full name?"
+ },
+ {
+  "name": "'change my name to ...' at email",
+  "ok": true,
+  "note": "Done, I changed your full name to Tushar Ghosh. What is your email address?"
+ },
+ {
+  "name": "'my name is ...' at phone",
+  "ok": true,
+  "note": "Done, I changed your full name to Tushar Ghosh. What is your mobile number?"
+ },
+ {
+  "name": "'my email is ...' is just the answer",
+  "ok": true,
+  "note": "email='asha.test@example.com', next mobile number"
+ },
+ {
+  "name": "'my name is wrong' isn't the name",
+  "ok": true,
+  "note": "Sure, let's fix your full name. You can say it again, or spell it letter by letter. What is your full name?"
+ },
+ {
+  "name": "'that's wrong, change it'",
+  "ok": true,
+  "note": "Sure, let's fix your full name. You can say it again, or spell it letter by letter. What is your full name?"
+ },
+ {
+  "name": "read-back edit + spelled name submitted",
+  "ok": true,
+  "note": "spelling offered=True; read-back has True; submitted name='Tushar Ghosh'"
+ },
+ {
+  "name": "unspell 'T, U, S, H, A, R, space, G, H, O, S, H'",
+  "ok": true,
+  "note": "-> 'Tushar Ghosh'"
+ },
+ {
+  "name": "unspell 'T-U-S-H-A-R G-H-O-S-H'",
+  "ok": true,
+  "note": "-> 'Tushar Ghosh'"
+ },
+ {
+  "name": "unspell 'T U S H A R'",
+  "ok": true,
+  "note": "-> 'Tushar'"
+ },
+ {
+  "name": "unspell 'T, U, S, H, A, R'",
+  "ok": true,
+  "note": "-> 'Tushar'"
+ },
+ {
+  "name": "unspell 'T-U-S-H-A-R. G-H-O-S-H.'",
+  "ok": true,
+  "note": "-> 'Tushar Ghosh'"
+ },
+ {
+  "name": "unspell 'Tushar Ghosh'",
+  "ok": true,
+  "note": "-> 'Tushar Ghosh'"
+ },
+ {
+  "name": "unspell 'A. B.'",
+  "ok": true,
+  "note": "-> 'A. B.'"
+ },
+ {
+  "name": "unspell 'Ravi'",
+  "ok": true,
+  "note": "-> 'Ravi'"
+ },
+ {
+  "name": "unspell 'J-O-H-N, S-M-I-T-H'",
+  "ok": true,
+  "note": "-> 'John Smith'"
+ },
+ {
+  "name": "intro once (sound allowed)",
+  "ok": true,
+  "note": "intro sent 1x on load, 1x after mic on; 'I'm listening' cue=True"
+ },
+ {
+  "name": "intro when autoplay is blocked",
+  "ok": true,
+  "note": "intro sent 2x, 'I'm listening' cue=False"
+ }
+]

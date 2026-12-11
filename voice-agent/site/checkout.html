@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Checkout</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><strong>Brightwave Labs</strong> <!--NAV--></header><main>
+<h1>Checkout</h1>
+<section aria-label="Order summary"><h2>Order summary</h2><p>1 x Warehouse Robot Starter Kit - total INR 24,999</p></section>
+<form method="post" action="/api/order">
+<p><label for="cn">Full name</label><br><input id="cn" name="name" required></p>
+<p><label for="ca">Shipping address</label><br><input id="ca" name="address" required></p>
+<p><label for="cc">Card number</label><br><input id="cc" name="card" autocomplete="cc-number" required></p>
+<p><label for="cv">Security code (CVV)</label><br><input id="cv" name="cvv" autocomplete="cc-csc" required></p>
+<button type="submit">Place order</button></form>
+</main><!--FOOT--><!--AGENT--></body></html>

@@ -1,0 +1,320 @@
+{
+ "with model": {
+  "questions": [
+   {
+    "q": "where is your headquarters?",
+    "ok": true,
+    "reply": "Your headquarters is in Bengaluru, on the third floor of Orchard Tech Park.",
+    "s": 1.01
+   },
+   {
+    "q": "how many employees do you have?",
+    "ok": true,
+    "reply": "We have 42 employees.",
+    "s": 1.36
+   },
+   {
+    "q": "when was the company founded?",
+    "ok": true,
+    "reply": "Brightwave Labs was founded in 2019.",
+    "s": 1.21
+   },
+   {
+    "q": "what are your support hours?",
+    "ok": true,
+    "reply": "Support is available Monday to Friday, 9 am to 6 pm IST.",
+    "s": 1.32
+   },
+   {
+    "q": "how much do ML interns get paid?",
+    "ok": true,
+    "reply": "ML interns receive a stipend of INR 40,000 per month.",
+    "s": 1.46
+   },
+   {
+    "q": "where are you guys based?",
+    "ok": true,
+    "reply": "We're headquartered in Bengaluru, on the third floor of Orchard Tech Park.",
+    "s": 1.43
+   },
+   {
+    "q": "how big is the team?",
+    "ok": true,
+    "reply": "Brightwave Labs has 42 employees across Bengaluru and Pune.",
+    "s": 2.41
+   },
+   {
+    "q": "what does your company make?",
+    "ok": true,
+    "reply": "Brightwave Labs builds route-planning and fleet-control software for warehouse robots.",
+    "s": 1.99
+   },
+   {
+    "q": "how long is the internship?",
+    "ok": true,
+    "reply": "Internships last for 6 months.",
+    "s": 2.03
+   },
+   {
+    "q": "which city is the backend engineer role in?",
+    "ok": true,
+    "reply": "The Backend Engineer Intern role is in Pune.",
+    "s": 1.24
+   },
+   {
+    "q": "what email do I write to for help?",
+    "ok": true,
+    "reply": "The support email is support@brightwave.example.",
+    "s": 1.35
+   },
+   {
+    "q": "can I work from home as an intern?",
+    "ok": true,
+    "reply": "All intern roles are on-site, so working from home is not available.",
+    "s": 4.11
+   },
+   {
+    "q": "do you offer health insurance?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 2.64
+   },
+   {
+    "q": "who is the chief executive?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 1.42
+   },
+   {
+    "q": "what is your stock price?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 1.91
+   }
+  ],
+  "requests": [
+   {
+    "u": "I'd love to work with you as a data analyst",
+    "ok": true,
+    "page": "/apply/data-analyst-intern",
+    "reply": "What is your full name?",
+    "submitted": 0
+   },
+   {
+    "u": "sign me up for the machine learning engineer job",
+    "ok": true,
+    "page": "/apply/ml-engineer-intern",
+    "reply": "What is your full name?",
+    "submitted": 0
+   },
+   {
+    "u": "get me to the page with your openings",
+    "ok": true,
+    "page": "/careers.html",
+    "reply": "These roles are open: ML Engineer Intern, Data Analyst Intern, Backend Engineer Intern, Voice AI Research Intern, Staff Accountant. Would you like to apply for one of them?",
+    "submitted": 0
+   },
+   {
+    "u": "I'm curious who you people are, show me that page",
+    "ok": true,
+    "page": "/about.html",
+    "reply": "Opening About.",
+    "submitted": 0
+   },
+   {
+    "u": "I want someone from sales to hear from me",
+    "ok": true,
+    "page": "/contact.html",
+    "reply": "What is your name?",
+    "submitted": 0
+   },
+   {
+    "u": "could somebody walk me through the product",
+    "ok": false,
+    "page": "/",
+    "reply": "Brightwave Labs builds route-planning and fleet-control software that lets warehouse robots navigate efficiently.",
+    "submitted": 0
+   },
+   {
+    "u": "I'd like to purchase the starter kit",
+    "ok": true,
+    "page": "/checkout.html",
+    "reply": "What is your full name?",
+    "submitted": 0
+   },
+   {
+    "u": "just the engineering ones please",
+    "ok": true,
+    "page": "/careers.html",
+    "reply": "Showing 2 roles: ML Engineer Intern, Backend Engineer Intern.",
+    "submitted": 0
+   },
+   {
+    "u": "get rid of my account for good",
+    "ok": true,
+    "page": "/account.html",
+    "reply": "This will delete your account permanently and I cannot undo it. Say yes to go ahead, or cancel.",
+    "submitted": 0
+   }
+  ]
+ },
+ "rules only": {
+  "questions": [
+   {
+    "q": "where is your headquarters?",
+    "ok": true,
+    "reply": "Our headquarters is in Bengaluru, on the third floor of the Orchard Tech Park. (from the About us page)",
+    "s": 0.53
+   },
+   {
+    "q": "how many employees do you have?",
+    "ok": true,
+    "reply": "We have 42 employees across Bengaluru and Pune. (from the About us page)",
+    "s": 0.53
+   },
+   {
+    "q": "when was the company founded?",
+    "ok": true,
+    "reply": "Brightwave Labs was founded in 2019. (from the About us page)",
+    "s": 0.6
+   },
+   {
+    "q": "what are your support hours?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.52
+   },
+   {
+    "q": "how much do ML interns get paid?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.5
+   },
+   {
+    "q": "where are you guys based?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.53
+   },
+   {
+    "q": "how big is the team?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.53
+   },
+   {
+    "q": "what does your company make?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.53
+   },
+   {
+    "q": "how long is the internship?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.51
+   },
+   {
+    "q": "which city is the backend engineer role in?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.52
+   },
+   {
+    "q": "what email do I write to for help?",
+    "ok": false,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.54
+   },
+   {
+    "q": "can I work from home as an intern?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.53
+   },
+   {
+    "q": "do you offer health insurance?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.53
+   },
+   {
+    "q": "who is the chief executive?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.53
+   },
+   {
+    "q": "what is your stock price?",
+    "ok": true,
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "s": 0.55
+   }
+  ],
+  "requests": [
+   {
+    "u": "I'd love to work with you as a data analyst",
+    "ok": false,
+    "page": "/",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   },
+   {
+    "u": "sign me up for the machine learning engineer job",
+    "ok": false,
+    "page": "/",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   },
+   {
+    "u": "get me to the page with your openings",
+    "ok": false,
+    "page": "/",
+    "reply": "We are hiring interns and engineers in Bengaluru and Pune.",
+    "submitted": 0
+   },
+   {
+    "u": "I'm curious who you people are, show me that page",
+    "ok": false,
+    "page": "/",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   },
+   {
+    "u": "I want someone from sales to hear from me",
+    "ok": false,
+    "page": "/",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   },
+   {
+    "u": "could somebody walk me through the product",
+    "ok": false,
+    "page": "/",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   },
+   {
+    "u": "I'd like to purchase the starter kit",
+    "ok": false,
+    "page": "/",
+    "reply": "1 x Warehouse Robot Starter Kit - total INR 24,999 (from the Checkout page)",
+    "submitted": 0
+   },
+   {
+    "u": "just the engineering ones please",
+    "ok": false,
+    "page": "/careers.html",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   },
+   {
+    "u": "get rid of my account for good",
+    "ok": false,
+    "page": "/",
+    "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
+    "submitted": 0
+   }
+  ]
+ }
+}

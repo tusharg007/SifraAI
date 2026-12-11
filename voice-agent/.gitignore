@@ -1,0 +1,11 @@
+__pycache__/
+results/*.jsonl
+results/resume.pdf
+results/eval_results.json
+results/eval_console.txt
+tests/audio/
+.env
+results/tts_cache/
+resume/
+ROLE_FIT.md
+results/sessions/
