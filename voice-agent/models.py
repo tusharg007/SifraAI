@@ -200,6 +200,7 @@ def call(tier, system, user, max_tokens=120, schema=None, stream=False, timeout=
             if not stream:
                 with r:
                     out = json.loads(r.read())
+                _local.info["prompt_tokens"] = (out.get("usage") or {}).get("prompt_tokens")
                 return (out["choices"][0]["message"].get("content") or "").strip()
             return _pieces(r)
         except Exception as e:  # noqa: BLE001 - any failure moves on to the next provider

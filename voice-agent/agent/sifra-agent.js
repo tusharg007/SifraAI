@@ -39,6 +39,7 @@
     bargeEchoRatio: 2.5,              // an interruption must be this much louder than that echo...
     bargeMinLevel: 0.04,              // ...and at least this loud
     bargeFrames: 6,                   // ...for this many 50 ms frames (~300 ms), so a cough doesn't count
+    navWaitMs: 6000,                  // longest wait for a sentence to finish before opening another page
   };
   function safeJson(s, d) { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } }
 
@@ -173,6 +174,13 @@
         if (!speaking) { stopBargeWatch(); if (turn && turn.done && !turn.ended && !S.navExpect) endTurn(); listenSoon(); }
       }
     });
+  }
+  /* Leaving the page kills the audio, so "Opening Careers." used to be cut off mid-word. Navigation waits for what is
+     already queued to finish, but never more than CFG.navWaitMs (a stuck voice must not trap the visitor on a page). */
+  function whenQuiet(fn) {
+    if (!speaking) return fn();
+    let done = false; const go = () => { if (!done) { done = true; fn(); } };
+    speakQ.then(go, go); setTimeout(go, CFG.navWaitMs);
   }
   function playUrl(url, onStart) {
     return new Promise((res, rej) => { const a = new Audio(url); audioEl = a; a.onplaying = () => onStart && onStart(); a.onended = a.onpause = () => res(); a.onerror = () => rej(new Error('audio')); a.play().catch(rej); });
@@ -560,6 +568,11 @@
           stage('stt', { ok: true, ms: tnow() - ts, provider: j.provider, fell_back_from: Object.keys(j.fell_back_from || {}).join(','), empty: text ? undefined : true, retried: retried || undefined }, tr);
         } catch (e) {
           error = String(e.message || e);
+          if (error === 'rate_limited') {                  // too many requests from this address: busy, not broken
+            stage('stt', { ok: false, ms: tnow() - ts, error }, tr); thinking = false; setMic();
+            say("I'm getting a lot of requests right now. Please wait a few seconds and try again.");
+            endTurn('rate_limited', tr); resolve({ error }); return;
+          }
           if (++sttFails >= 2) sttBroken = true;          // every server option keeps failing: use the browser's recogniser
           stage('stt', { ok: false, ms: tnow() - ts, error: error.slice(0, 120), retried: retried || undefined, gave_up: sttBroken || undefined }, tr);
         }
@@ -790,11 +803,12 @@
       }
       highlight(el); note('click', d, 'ok', { confirmed });
       armWriteGuard(confirmed);        // second line of defence: even a button we mis-classified cannot write unconfirmed
-      el.click(); return { ok: true };
+      if (d.kind === 'link') whenQuiet(() => el.click()); else el.click();
+      return { ok: true };
     },
     navigate(path) {
       if (!sameOrigin(path)) { note('navigate', { label: path }, 'blocked:cross_origin'); return { ok: false, why: 'cross_origin' }; }
-      note('navigate', { label: path }, 'ok'); location.assign(path); return { ok: true };
+      note('navigate', { label: path }, 'ok'); whenQuiet(() => location.assign(path)); return { ok: true };
     },
   };
 
@@ -1473,15 +1487,22 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  /* test / debugging surface */
-  window.__sifraTest = { unspell, editWords: EDIT_WORDS };
+  /* Debugging surface. What any script on the page could do anyway (say something to Sifra, read its status, feed
+     the mic) is always there. What could get round the confirmation gate (switching it off, minting a confirmation
+     token, calling the tools directly) exists only on pages marked data-test-hooks, which the demo server adds
+     locally and not on a public host. */
   window.__sifra = {
-    hear, listen, llmReady, tools, callTool, observe,
+    hear, listen, llmReady, observe,
     traces: () => (S.traces || []).concat(turn && !turn.ended ? [turn] : []),
     useMicTrack: track => { micOverride = track ? new MediaStream([track]) : null; },
-    speaking: () => speaking, bargeWatching: () => !!barge, stopSpeaking, describe, issueToken, config: CFG,
+    speaking: () => speaking, bargeWatching: () => !!barge, stopSpeaking, describe,
     isApplyQuestion, wordsToInt, digitsFromSpeech, emailFromSpeech, dateFromSpeech, isAffirm, classify,
     status: () => ({ busy, awaiting: S.task?.awaiting?.kind || null, phase: S.task?.phase || null, task: !!S.task, seq: S.seq, last: [...S.log].reverse().find(m => m.who === 'agent')?.text || '' }),
-    state: () => S, reset: () => { S = { task: null, log: [], actions: [], metrics: [], seq: 0, open: true }; token = null; save(); },
+    state: () => S,
   };
+  if (script && script.hasAttribute('data-test-hooks')) {
+    window.__sifraTest = { unspell, editWords: EDIT_WORDS };
+    Object.assign(window.__sifra, { tools, callTool, issueToken, config: CFG,
+      reset: () => { S = { task: null, log: [], actions: [], metrics: [], seq: 0, open: true }; token = null; save(); } });
+  }
 })();

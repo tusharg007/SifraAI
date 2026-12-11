@@ -30,6 +30,12 @@ _paid = {}        # (visitor id, ip) -> server-paid calls (model, speech) used
 _ip_turns = {}    # ip -> turns used across visitor ids (clearing storage does not reset the demo)
 import threading as _threading
 _demo_lock = _threading.Lock()
+# A per-address rate limit on the endpoints that spend the owner's free quota (models, speech). The demo turn limit
+# counts conversation turns per browser; this one also holds against a script that sends requests directly with a
+# fresh browser id each time. A spoken turn makes about 6 such calls (hearing, routing, answer, a few sentences of
+# speech), so 90 a minute is ~15 turns a minute, far above a person talking. Off locally (the tests are fast).
+RATE_PER_MIN = int(os.environ.get("SIFRA_RATE_PER_MIN", "90" if BEHIND_PROXY else "0") or 0)
+_rate = {}        # ip -> recent request times
 
 ROOT = Path(__file__).parent
 # Session recording for debugging: every line of the conversation (what was heard, what Sifra said) and the audio
@@ -74,6 +80,8 @@ def used():
     out = {"tier": u.get("tier"), "model": f"{u.get('provider')}:{u.get('model')}" if u.get("model") else None, "why": u.get("why")}
     if u.get("fell_back_from"):
         out["fell_back_from"] = u["fell_back_from"]
+    if u.get("retrieval"):                     # how much of the site went to the model, and any whole-site retry
+        out["retrieval"] = u["retrieval"]
     return {k: v for k, v in out.items() if v}
 
 
@@ -125,7 +133,10 @@ NAV = ('<nav aria-label="Main"><a href="/">Home</a> <a href="/about.html">About<
        '<a href="/account.html">Account</a></nav>')
 FOOT = ('<footer><p>Brightwave Labs is a fictional company used to test a website voice agent. '
         'Nothing submitted here goes anywhere except a local log file.</p></footer>')
-AGENT_TAG = ('<script src="/agent/sifra-agent.js" data-site-name="Brightwave Labs" '
+# Test hooks that can switch off the confirmation gate or mint a confirmation token exist only on pages the server
+# marks for testing: locally by default, never behind a proxy unless SIFRA_TEST_HOOKS=1.
+TEST_HOOKS = os.environ.get("SIFRA_TEST_HOOKS", "0" if BEHIND_PROXY else "1") == "1"
+AGENT_TAG = ('<script src="/agent/sifra-agent.js" data-site-name="Brightwave Labs" ' + ('data-test-hooks ' if TEST_HOOKS else '') +
              'data-pages=\'[{"name":"Careers","path":"/careers.html","keywords":["careers","jobs","openings","hiring"]},'
              '{"name":"Contact","path":"/contact.html","keywords":["contact","reach","support"]},'
              '{"name":"About","path":"/about.html","keywords":["about","company","who we are"]}]\'></script>')
@@ -308,6 +319,31 @@ class H(BaseHTTPRequestHandler):
                 _ip_turns[ip] = _ip_turns.get(ip, 0) + 1
             return True, {"ok": True, "unlimited": False, "limit": DEMO_TURNS, "used": used, "by": self._ip_and_source()[1]}
 
+    def _rate_ok(self):
+        if not RATE_PER_MIN:
+            return True
+        now, ip = time.time(), self._ip()
+        with _demo_lock:
+            recent = [t for t in _rate.get(ip, []) if now - t < 60]
+            if len(_rate) > 5000:                      # forget idle addresses so the table can't grow without end
+                for k in [k for k, v in _rate.items() if not v or now - v[-1] > 60]:
+                    _rate.pop(k, None)
+            if len(recent) >= RATE_PER_MIN:
+                _rate[ip] = recent
+                return False
+            recent.append(now); _rate[ip] = recent
+            return True
+
+    def _same_origin(self):
+        """A browser always sends Origin on a POST from a page. From another website, refuse: the owner's keys and
+        quota are for visitors of this site, not for pages elsewhere that call this API. (Scripts can omit the
+        header, which is what the rate limit is for.)"""
+        o = self.headers.get("Origin")
+        if not o or o == "null":
+            return True
+        host = self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or ""
+        return urlparse(o).netloc.lower() == host.lower()
+
     def _paid_ok(self):
         """Server-paid work (model answers, speech on the owner's keys) is capped per visitor too, so the limit
         holds even if someone calls these endpoints directly instead of going through the page."""
@@ -474,8 +510,13 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(n)
-        if urlparse(self.path).path.startswith(("/api/voice/", "/api/demo/")):
-            return self._voice(urlparse(self.path).path, body)
+        p0 = urlparse(self.path).path
+        if p0.startswith(("/api/voice/", "/api/llm/", "/api/demo/", "/api/session", "/api/trace")) and not self._same_origin():
+            return self._json(403, {"error": "cross_origin"})
+        if p0.startswith(("/api/voice/", "/api/llm/")) and not self._rate_ok():
+            return self._json(429, {"error": "rate_limited", "retry_after_s": 60})
+        if p0.startswith(("/api/voice/", "/api/demo/")):
+            return self._voice(p0, body)
         raw = body.decode("utf-8", "replace")
         if urlparse(self.path).path == "/api/session":   # a line of the conversation, for debugging (see RECORD)
             try:

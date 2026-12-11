@@ -117,13 +117,139 @@ def _prompt(question, pages, history):
     return f"<site>\n{site}\n</site>\n\n{conversation(history)}Visitor's new question: {question[:300]}"
 
 
+# ---- Retrieval: send the model only the part of the site the question is about ----
+# The page sends the whole site (up to 7,000 characters, ~1,750 tokens) with every question. Groq's free tier allows
+# 8,000 tokens a minute, so a few questions in a row used it up and the weaker backup model answered. Most questions
+# need one or two sentences. Sentences are scored by the question's words (rarer words count more, visitors' words
+# are mapped to the site's: "paid" -> "stipend"), and the best ones go to the model, in their original order, with
+# their page names. If the model then can't find the answer, it is asked once more with the whole site, so a passage
+# the scoring missed costs one extra call, not a wrong "I couldn't find that".
+RETRIEVE_CHARS = int(os.environ.get("SIFRA_SITE_CHARS", "1600"))
+SYNONYMS = {
+    "paid": "stipend salary pay compensation", "pay": "stipend salary paid", "salary": "stipend pay", "money": "stipend pay",
+    "earn": "stipend pay", "stipend": "pay paid",
+    "where": "located headquarters based office city floor", "based": "headquarters located office city",
+    "located": "headquarters based office", "location": "headquarters based office city", "office": "headquarters floor",
+    "big": "employees people team size", "size": "employees people team", "people": "employees team",
+    "staff": "employees team", "team": "employees people",
+    "long": "months duration last", "duration": "months last", "last": "months",
+    "founded": "started established", "start": "founded", "started": "founded", "old": "founded", "year": "founded",
+    "email": "mail write contact support", "mail": "email support", "reach": "contact support email",
+    "help": "support", "hours": "time open monday friday", "open": "hours monday",
+    "remote": "on-site site office home", "home": "on-site site remote office",
+    "make": "builds software product", "do": "builds software", "build": "builds", "working": "builds software",
+    "work": "builds software",
+    "cost": "price inr", "price": "cost inr", "much": "inr price stipend cost", "buy": "order price kit",
+    "hiring": "roles open careers interns engineers", "jobs": "roles careers open", "roles": "open careers",
+    "city": "bengaluru pune", "cities": "bengaluru pune",
+}
+_WORD = re.compile(r"[a-z0-9@.]+")
+_STOP = set("a an the of to for in on at is are be my me i you your please can could would do does what which who "
+            "where when how it this that and or with about there any have has will was were we us our guys tell".split())
+_SENT = re.compile(r"(?<=[.!?])\s+")
+
+
+def _stem(w):
+    return w[:-3] if len(w) > 5 and w.endswith("ing") else w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+
+
+def _words(text):
+    return [_stem(w.strip(".")) for w in _WORD.findall(text.lower()) if w.strip(".")]
+
+
+def retrieve(question, pages, budget=None):
+    """The sentences of the site that best match the question, or None if nothing matches (then the whole site is used)."""
+    budget = budget or RETRIEVE_CHARS
+    sents = []
+    for pi, p in enumerate(pages):
+        for si, s in enumerate(_SENT.split(str(p.get("text", "")))):
+            if s.strip():
+                sents.append((pi, si, str(p.get("title", "")), s.strip()))
+    if not sents or sum(len(s[3]) for s in sents) <= budget:
+        return None
+    said = [w.strip(".") for w in _WORD.findall(question.lower())]
+    q = {_stem(w): 1.0 for w in said if w and w not in _STOP}
+    for w in said:                                  # the visitor's words mapped to the site's, at half weight
+        for x in SYNONYMS.get(w, SYNONYMS.get(_stem(w), "")).split():   # looked up as said, then stemmed
+            q.setdefault(_stem(x), 0.5)
+    if not q:
+        return None
+    import math
+    docs = [set(_words(s[3])) | set(_words(s[2])) for s in sents]
+    n = len(docs)
+    idf = {w: math.log(1 + n / (1 + sum(w in d for d in docs))) for w in q}
+    scored = sorted(((sum(q[w] * idf[w] for w in q if w in d), i) for i, d in enumerate(docs)), reverse=True)
+    if scored[0][0] <= 0:
+        return None
+    keep, size = set(), 0
+    for sc, i in scored:
+        if sc <= 0 or size + len(sents[i][3]) > budget:
+            continue
+        keep.add(i); size += len(sents[i][3]) + 1
+        # a sentence often needs its neighbour ("Internships last 6 months." + "All roles are on-site.")
+        for j in (i - 1, i + 1):
+            if 0 <= j < n and j not in keep and sents[j][0] == sents[i][0] and size + len(sents[j][3]) <= budget and sc >= scored[0][0] * 0.5:
+                keep.add(j); size += len(sents[j][3]) + 1
+    out, by_page = [], {}
+    for i in sorted(keep):
+        by_page.setdefault((sents[i][0], sents[i][2]), []).append(sents[i][3])
+    for (_, title), lines in sorted(by_page.items()):
+        out.append({"title": title, "text": " ".join(lines)})
+    return out
+
+
+def _retrieving():
+    return os.environ.get("SIFRA_RETRIEVE", "1") != "0"
+
+
+# ---- Grounding: a number Sifra says must be on the site ----
+# Held-out run, 12 Dec: with only part of the site, the model answered "how many interns do you hire each year?" with
+# "We hire four interns each year." (it counted the four intern roles listed). Numbers are where a made-up answer does
+# the most harm (pay, dates, prices, headcount), so every number in a reply must appear in the site's text, as digits
+# or as a word ("six" = "6"). If one doesn't, the reply is not spoken: with part of the site the whole site is tried
+# once, otherwise Sifra says it couldn't find it.
+_NUMWORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+             "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+_NUMWORDS.update({"thirty": "30", "forty": "40", "fifty": "50", "first": "1",
+                  "second": "2", "third": "3", "fourth": "4", "fifth": "5", "sixth": "6"})
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?|\b(?:" + "|".join(_NUMWORDS) + r")\b", re.I)
+
+
+def _numbers(text):
+    out = set()
+    for m in _NUM.findall(text):
+        m = m.lower().replace(",", "").rstrip(".")
+        out.add(_NUMWORDS.get(m, m))
+    return out
+
+
+def ungrounded(text, pages):
+    """Numbers in the reply that the site's text doesn't contain (empty set = fine)."""
+    site = _numbers(" ".join(str(p.get("title", "")) + " " + str(p.get("text", "")) for p in pages))
+    site |= {str(int(x) // 1000) for x in site if x.isdigit() and len(x) > 3 and int(x) % 1000 == 0}   # "40,000" = "40 thousand"
+    return {n for n in _numbers(text) if n not in site and n != "1"}                   # "one of the roles" is fine
+
+
 def answer(question, pages, history=None):
     question = standalone(question, history)
     tier, why = models.pick_tier(question, history)
-    text = chat(ANSWER_PROMPT, _prompt(question, pages, history), max_tokens=160 if tier == "big" else 120, tier=tier).replace("\n", " ").strip()
-    models.last().update(why=why)
-    text = plain(text)
-    return NOT_FOUND_SPOKEN if _bad(text, question) else text
+    part = retrieve(question, pages) if _retrieving() else None
+    def ask(site):
+        t = chat(ANSWER_PROMPT, _prompt(question, site, history), max_tokens=160 if tier == "big" else 120, tier=tier).replace("\n", " ").strip()
+        return plain(t)
+    def wrong(t):
+        return _bad(t, question) or bool(ungrounded(t, pages))
+    text = ask(part or pages)
+    info = {"chars": sum(len(p["text"]) for p in (part or pages)), "used": bool(part)}
+    if ungrounded(text, pages):
+        info["ungrounded"] = sorted(ungrounded(text, pages))
+    if part and wrong(text):                     # the scoring may have missed the passage: once more with everything
+        tokens = models.last().get("prompt_tokens") or 0
+        text = ask(pages)
+        info.update(retried_full=True)
+        models.last()["prompt_tokens"] = (models.last().get("prompt_tokens") or 0) + tokens
+    models.last().update(why=why, retrieval=info)
+    return NOT_FOUND_SPOKEN if wrong(text) else text
 
 
 # Hosted models (gpt-oss especially) write typographic characters: narrow no-break spaces in "9 am", non-breaking
@@ -147,36 +273,60 @@ def chat_stream(system, user, max_tokens=120, tier="fast"):
 def answer_stream(question, pages, history=None):
     """Yield the answer one sentence at a time, as soon as each sentence is complete, so speech can start
     while the model is still writing. The first sentence is checked before anything is said; a bad later
-    sentence ends the answer there."""
+    sentence ends the answer there. With retrieval, a first sentence that fails the checks restarts the answer
+    once with the whole site (nothing has been said yet at that point)."""
     question = standalone(question, history)
-    buf, first = "", True
-    def finish(sentence):
-        nonlocal first
-        sentence = plain(sentence.replace("\n", " ")).strip()
-        if not sentence:
-            return None, False
-        if _bad(sentence, question):
-            return (NOT_FOUND_SPOKEN if first else None), True      # stop here
-        first = False
-        return sentence, False
     tier, why = models.pick_tier(question, history)
-    pieces = chat_stream(ANSWER_PROMPT, _prompt(question, pages, history), max_tokens=160 if tier == "big" else 120, tier=tier)
-    models.last().update(why=why)
-    for piece in pieces:
-        buf += piece
-        parts = SENTENCE_END.split(buf)
-        for sentence in parts[:-1]:
-            out, stop = finish(sentence)
-            if out:
-                yield out
-            if stop:
-                return
-        buf = parts[-1]
-    out, _ = finish(buf)
-    if out:
-        yield out
-    elif first:
-        yield NOT_FOUND_SPOKEN
+    part = retrieve(question, pages) if _retrieving() else None
+    info = {"chars": sum(len(p["text"]) for p in (part or pages)), "used": bool(part)}
+
+    def run(site, last_try):
+        buf, first = "", True
+        def finish(sentence):
+            nonlocal first
+            sentence = plain(sentence.replace("\n", " ")).strip()
+            if not sentence:
+                return None, False
+            if _bad(sentence, question) or ungrounded(sentence, pages):
+                if ungrounded(sentence, pages):
+                    info.setdefault("ungrounded", sorted(ungrounded(sentence, pages)))
+                if first and not last_try:
+                    raise _Retry()
+                return (NOT_FOUND_SPOKEN if first else None), True      # stop here
+            first = False
+            return sentence, False
+        pieces = chat_stream(ANSWER_PROMPT, _prompt(question, site, history), max_tokens=160 if tier == "big" else 120, tier=tier)
+        models.last().update(why=why, retrieval=info)
+        for piece in pieces:
+            buf += piece
+            parts = SENTENCE_END.split(buf)
+            for sentence in parts[:-1]:
+                out, stop = finish(sentence)
+                if out:
+                    yield out
+                if stop:
+                    return
+            buf = parts[-1]
+        out, _ = finish(buf)
+        if out:
+            yield out
+        elif first:
+            if not last_try:
+                raise _Retry()
+            yield NOT_FOUND_SPOKEN
+
+    if not part:
+        yield from run(pages, True)
+        return
+    try:
+        yield from run(part, False)
+    except _Retry:
+        info.update(retried_full=True)
+        yield from run(pages, True)
+
+
+class _Retry(Exception):
+    """The first sentence from part of the site failed the checks: start again with the whole site."""
 
 
 def _parse_intent(raw):

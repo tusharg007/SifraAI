@@ -268,6 +268,19 @@ def limit():
     return rows
 
 
+def hardening(b):
+    """The public site must not offer the test hooks that can get round the confirmation gate, and must refuse
+    calls to its paid endpoints from other websites."""
+    rows = []
+    s = LiveSess(b, "/")
+    hooks = s.page.evaluate("['tools','callTool','issueToken','config','reset'].filter(k => window.__sifra && k in window.__sifra)")
+    s.close()
+    rows.append(dict(name="no gate-bypassing test hooks", ok=not hooks, note="exposed: " + (", ".join(hooks) or "none")))
+    code, _, body, _ = req("/api/llm/intent", b'{"utterance":"hi"}', {"Origin": "https://evil.example", "Content-Type": "application/json"}, "POST")
+    rows.append(dict(name="other websites refused", ok=code == 403, note=f"HTTP {code}"))
+    return rows
+
+
 def main():
     print("checking", URL)
     t0 = time.time()
@@ -277,6 +290,7 @@ def main():
     report("privacy", privacy())
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True, args=["--autoplay-policy=no-user-gesture-required"])
+        report("hardening", hardening(b))
         report("typed", typed(b))
         if "--skip-voice" not in sys.argv:
             report("voice", voice(b))
