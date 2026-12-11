@@ -136,7 +136,7 @@ def main():
             if no_llm:
                 env["SIFRA_NO_LLM"] = no_llm
             srv = subprocess.Popen([sys.executable, str(E.ROOT / "server.py"), str(E.PORT)], env=env)
-            time.sleep(1.2)
+            E.wait_up(E.PORT)
             try:
                 out[label] = run(b, label, *sets)
             finally:

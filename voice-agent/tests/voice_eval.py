@@ -1,9 +1,9 @@
 """Voice test: real audio in, real Chrome speech recognition, real agent, real model.
 
-Each sentence is spoken by the Windows built-in voice into a WAV file, and that audio is fed to Chrome's
-speech recogniser through the agent's own listen() function (the same code the Mic button runs).
-Nothing is typed. A synthetic voice in a silent file is easier than a person in a noisy room, so treat
-the results as a best case. Chrome sends the audio to Google's speech service, as any web voice app does.
+Each sentence is spoken by the Windows built-in voice into a WAV file, and that audio is fed through the
+agent's own listen() function (the same code the Mic button runs): voice-activity detection, recording,
+then faster-whisper on the local server. Nothing is typed. A synthetic voice in a silent file is easier
+than a person in a noisy room, so treat the results as a best case.
 
 Usage (model server must be running):  python tests/voice_eval.py
 """
@@ -119,9 +119,7 @@ def apply_by_voice(browser):
         elif st["awaiting"] == "confirm":
             text = "yes submit it"
         else:
-            text = E.default_answer(st["last"], st["awaiting"])
-            if text == "yes":  # the synthetic voice's bare "yes" is not recognised (see README)
-                text = "yes please"
+            text = E.default_answer(st["last"], st["awaiting"])  # includes a bare "yes", which Chrome's recogniser missed
         turns.append(speak(s, text))
         show(turns[-1])
         if turns[-1]["heard"] is None:
@@ -137,7 +135,7 @@ def apply_by_voice(browser):
 def main():
     env = dict(os.environ, SIFRA_SUBMISSIONS=str(E.RES / "submissions.jsonl"))
     srv = subprocess.Popen([sys.executable, str(E.ROOT / "server.py"), str(E.PORT)], env=env)
-    time.sleep(1.2)
+    E.wait_up(E.PORT)
     out = {}
     try:
         with sync_playwright() as p:

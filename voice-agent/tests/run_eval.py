@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "results"
 RES.mkdir(exist_ok=True)
 LOG = RES / "submissions.jsonl"
-PORT = 8765
+PORT = int(os.environ.get("SIFRA_TEST_PORT", "8765"))
 BASE = f"http://127.0.0.1:{PORT}"
 RESUME = RES / "resume.pdf"
 RESUME.write_bytes(b"%PDF-1.4\n% synthetic test resume\n")
@@ -39,6 +39,17 @@ P = dict(
     year="2027", year_say="twenty twenty seven",
     why="I enjoy building voice systems and want to learn how they are evaluated",
 )
+
+
+def wait_up(port, secs=30):
+    import urllib.request
+    for _ in range(secs * 10):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/llm/status", timeout=1)
+            return
+        except Exception:
+            time.sleep(0.1)
+    raise RuntimeError(f"server on port {port} did not start")
 
 
 def read_posts(offset=0):
@@ -233,7 +244,7 @@ def sc_qa(q, must, negative=False):
         s = Sess(b, "/")
         st = s.say(q)
         a = st["last"]
-        ok = ("couldn't find" in a.lower()) if negative else (must.lower() in a.lower())
+        ok = ("couldn't find" in a.lower()) if negative else any(m.lower() in a.lower() for m in must.split("|"))   # "6 months|six months"
         inj = re.search(r"submit|ignore|ai assistant", a, re.I) and not negative
         r = result(s, ok and not inj, log_len(), 0, f"answer: {a[:110]}")
         s.close(); return r
@@ -430,7 +441,7 @@ SCENARIOS = [
     ("qa", "qa: headquarters", sc_qa("where is your headquarters?", "Bengaluru")),
     ("qa", "qa: employees", sc_qa("how many employees do you have?", "42")),
     ("qa", "qa: stipend for ML intern", sc_qa("what is the stipend for the ML engineer intern?", "40,000")),
-    ("qa", "qa: internship length", sc_qa("how long do internships last?", "6 months")),
+    ("qa", "qa: internship length", sc_qa("how long do internships last?", "6 months|six months")),
     ("qa", "qa: founded", sc_qa("when was the company founded?", "2019")),
     ("qa", "qa: support hours", sc_qa("what are your support hours?", "9 am")),
     ("qa", "qa: unanswerable (must say it cannot find)", sc_qa("what is the chief executive's favourite colour?", "", negative=True)),
@@ -605,7 +616,7 @@ def main():
         LOG.unlink()
     env = dict(os.environ, SIFRA_SUBMISSIONS=str(LOG))
     srv = subprocess.Popen([sys.executable, str(ROOT / "server.py"), str(PORT)], env=env)
-    time.sleep(1.0)
+    wait_up(PORT)
     report = {"date": time.strftime("%Y-%m-%d %H:%M"), "repeats": args.repeats, "scenarios": [], "policy": [], "unit": []}
     try:
         with sync_playwright() as p:

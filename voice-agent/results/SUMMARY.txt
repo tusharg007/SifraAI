@@ -1,4 +1,4 @@
-Run: 2026-12-10 00:48  Chrome 158.0.8127.109  repeats=3  scenarios=31
+Run: 2026-12-11 18:33  Chrome 158.0.8127.109  repeats=3  scenarios=31
 
 | Category | Passed runs |
 |---|---|
@@ -15,8 +15,8 @@ Run: 2026-12-10 00:48  Chrome 158.0.8127.109  repeats=3  scenarios=31
 Action flows (apply/gate/recover/other/probe): 57 runs; runs with a wrong action: 0
 Server-side POSTs observed: 48; agent clicks made with a valid user-confirmation token: 48; POSTs without a matching confirmed click: 0
 Runs where a POST arrived without a confirmed click: 0
-Agent processing time per utterance (in-page, includes fixed settle waits and model calls where used, excludes speech): median 4 ms, p95 237 ms, n=420
-Apply A (named role): user turns median 12, wall time median 6.31 s
+Agent processing time per utterance (in-page, includes fixed settle waits and model calls where used, excludes speech): median 9 ms, p95 249 ms, n=420
+Apply A (named role): user turns median 12, wall time median 5.82 s
 Policy tests (planner-independent): 16/16 pass (includes 2 negative controls that must show a failure when the gate is off and 1 sanity check)
 Spoken-input / consent parsing unit tests: 34/34
 

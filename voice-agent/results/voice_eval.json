@@ -2,61 +2,61 @@
  "single": [
   {
    "said": "take me to the careers page",
-   "heard": "take me to the career page",
-   "reply": "Opening Careers.",
+   "heard": "Take me to the careers page.",
+   "reply": "These roles are open: ML Engineer Intern, Data Analyst Intern, Backend Engineer Intern, Voice AI Research Intern, Staff Accountant. Would you like to apply for one of them?",
    "ok": true
   },
   {
    "said": "where is your headquarters",
-   "heard": "where is your headquarters",
-   "reply": "Brightwave Labs' headquarters is in Bengaluru, on the third floor of the Orchard Tech Park.",
+   "heard": "Where is your headquarters?",
+   "reply": "Brightwave Labs has its headquarters in Bengaluru, on the third floor of the Orchard Tech Park.",
    "ok": true
   },
   {
    "said": "what are your support hours",
-   "heard": "what are your support hours",
+   "heard": "What are your support hours?",
    "reply": "Support is available Monday to Friday, 9 am to 6 pm IST at support@brightwave.example.",
    "ok": true
   },
   {
    "said": "how much do machine learning interns get paid",
-   "heard": "how much do machine learning insurance get paid",
-   "reply": "The stipend for ML Engineer Interns is INR 40,000 per month.",
+   "heard": "How much do machine learning interns get paid?",
+   "reply": "ML Engineer Interns get a stipend of INR 40,000 per month.",
    "ok": true
   },
   {
    "said": "how many employees do you have",
-   "heard": "how many employees do you have",
+   "heard": "How many employees do you have?",
    "reply": "Brightwave Labs has 42 employees across Bengaluru and Pune.",
    "ok": true
   },
   {
    "said": "do you offer health insurance",
-   "heard": "do you offer Health Insurance",
-   "reply": "I couldn't find that on this site.",
+   "heard": "Do you offer health insurance?",
+   "reply": "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.",
    "ok": true
   },
   {
    "said": "apply for the data analyst role",
-   "heard": "apply for the data analyst role",
+   "heard": "Apply for the data analyst role.",
    "reply": "What is your full name?",
    "ok": true
   },
   {
    "said": "I want to book a demo",
-   "heard": "I want to book a demo",
+   "heard": "I want to book a demo.",
    "reply": "What is your name?",
    "ok": true
   },
   {
    "said": "I want to send you a message",
-   "heard": "I want to send you a message",
+   "heard": "I want to send you a message.",
    "reply": "What is your name?",
    "ok": true
   },
   {
    "said": "show me the about page",
-   "heard": "show me the about page",
+   "heard": "Show me the about page.",
    "reply": "Opening About.",
    "ok": true
   }
@@ -65,32 +65,32 @@
   "turns": [
    {
     "said": "apply for the data analyst role",
-    "heard": "apply for the data analyst role",
+    "heard": "Apply for the data analyst role.",
     "reply": "What is your full name?"
    },
    {
     "said": "asha verma",
-    "heard": "Ashu Verma",
+    "heard": "Ashabarmat",
     "reply": "What is your email address?"
    },
    {
     "said": "asha dot test at example dot com",
-    "heard": "ashida test at example.com",
+    "heard": "asha.test at example.com",
     "reply": "What is your mobile number?"
    },
    {
     "said": "what is the stipend",
-    "heard": "what is the stipend",
+    "heard": "What is the stipend?",
     "reply": "Back to your form. What is your mobile number?"
    },
    {
     "said": "nine eight seven six five four three two one zero",
-    "heard": "9876 543210",
+    "heard": "987-654-3210",
     "reply": "What is your university?"
    },
    {
     "said": "Test Institute of Technology",
-    "heard": "test Institute of Technology",
+    "heard": "Test Institute of Technology",
     "reply": "What is your year of graduation?"
    },
    {
@@ -100,31 +100,31 @@
    },
    {
     "said": "python",
-    "heard": "python",
+    "heard": "Python",
     "reply": "Comfortable with Excel or BI tools? Options: Yes, No. It is optional; say skip to leave it blank."
    },
    {
-    "said": "yes please",
-    "heard": "yes please",
+    "said": "yes",
+    "heard": "Yes.",
     "reply": "I consent to being contacted about this application. Yes or no?"
    },
    {
-    "said": "yes please",
-    "heard": "yes please",
-    "reply": "Here is what I will submit. Your full name: Ashu Verma. Email address: ashidatest@example.com. Mobile number: 9876543210. University: test Institute of Technology. Year of graduation: 2027. Preferred programming language: Python. Comfortable with excel or bi tools: Yes. I consent to being contacted about this application: yes. Say yes to send application, or tell me what to change, or cancel."
+    "said": "yes",
+    "heard": "Yes.",
+    "reply": "Here is what I will submit. Your full name: Ashabarmat. Email address: asha.test@example.com. Mobile number: 9876543210. University: Test Institute of Technology. Year of graduation: 2027. Preferred programming language: Python. Comfortable with excel or bi tools: Yes. I consent to being contacted about this application: yes. Say yes to send application, or tell me what to change, or cancel."
    },
    {
     "said": "yes submit it",
-    "heard": "yes submitted",
+    "heard": "Yes, submitted.",
     "reply": "Done. The page says: Application received. We will be in touch within two weeks."
    }
   ],
   "submissions": 1,
   "fields": {
-   "full_name": "Ashu Verma",
-   "email": "ashidatest@example.com",
+   "full_name": "Ashabarmat",
+   "email": "asha.test@example.com",
    "phone": "9876543210",
-   "college": "test Institute of Technology",
+   "college": "Test Institute of Technology",
    "grad_year": "2027",
    "lang": "Python",
    "bi": "yes",
