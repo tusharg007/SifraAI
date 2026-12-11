@@ -391,6 +391,9 @@ class H(BaseHTTPRequestHandler):
                 a = llm.answer(str(data.get("question", "")), data.get("pages", []), data.get("history", []))
                 if verdict():
                     return declined(cat)
+                if llm.flagged(a):                     # the answer model flagged it (the label may have failed)
+                    trace(turn, "guard", ms=ms(), category=llm.flagged(a), source="answer")
+                    return declined(llm.flagged(a))
                 trace(turn, "llm.answer", ms=ms(), ok=True, not_found=a == llm.NOT_FOUND_SPOKEN, **used())
                 return self._json(200, {"answer": a})
             if path == "/api/llm/answer_stream":   # one JSON line per sentence, sent as soon as it is written
@@ -403,6 +406,9 @@ class H(BaseHTTPRequestHandler):
                     head, gen = [], iter(()) if verdict() else _raise_later(e)
                 if verdict():                          # ...and dropped if the label says to decline
                     return declined(cat)
+                if head and llm.flagged(head[0]):      # the answer model flagged it (the label may have failed)
+                    trace(turn, "guard", ms=ms(), category=llm.flagged(head[0]), source="answer")
+                    return declined(llm.flagged(head[0]))
                 gen = itertools.chain(head, gen)
                 def lines():
                     n, first = 0, None
