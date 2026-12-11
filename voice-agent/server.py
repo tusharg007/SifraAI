@@ -269,13 +269,26 @@ class H(BaseHTTPRequestHandler):
         self._send(code, json.dumps(data), "application/json")
 
     def _who(self):
-        return (self.headers.get("X-Sifra-Visitor", "")[:64], self._ip())
+        v = self.headers.get("X-Sifra-Visitor", "")[:64]
+        return (v, "") if v else ("", self._ip())   # by browser id; the address is counted separately (_ip_turns)
 
     def _ip(self):
-        """The visitor's address. Behind Render's proxy every request comes from the proxy, so use the last
-        X-Forwarded-For entry (the one the proxy itself added; earlier ones can be made up by the visitor)."""
-        fwd = self.headers.get("X-Forwarded-For", "") if BEHIND_PROXY else ""
-        return fwd.split(",")[-1].strip() or self.client_address[0]
+        return self._ip_and_source()[0]
+
+    def _ip_and_source(self):
+        """The visitor's address, and which header it came from. Behind Render every request arrives from the
+        proxy. Render sits behind Cloudflare, whose CF-Connecting-IP / True-Client-IP carry the visitor's address
+        and cannot be set by the visitor through Cloudflare. The last X-Forwarded-For entry is not usable there:
+        it is a proxy hop that changes from request to request (found 12 Dec: the demo limit never triggered)."""
+        if BEHIND_PROXY:
+            for h in ("CF-Connecting-IP", "True-Client-IP"):
+                v = (self.headers.get(h) or "").strip()
+                if v:
+                    return v, h.lower()
+            fwd = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
+            if fwd:
+                return fwd[0], "x-forwarded-for[0]"
+        return self.client_address[0], "socket"
 
     def _has_key(self):
         return self.headers.get("X-Sifra-Has-Key") == "1" or any(self.headers.get("X-Sifra-Key-" + p, "").strip() for p in voice.PROVIDERS)
@@ -284,16 +297,16 @@ class H(BaseHTTPRequestHandler):
         """Count one turn if asked. Returns (allowed, info)."""
         if not DEMO_TURNS or self._has_key():
             return True, {"ok": True, "unlimited": True, "limit": DEMO_TURNS, "used": 0}
-        who = self._who()
+        who, ip = self._who(), self._ip()
         with _demo_lock:
-            used = max(_demo.get(who, 0), _ip_turns.get(who[1], 0) - 2 * DEMO_TURNS)
+            used = max(_demo.get(who, 0), _ip_turns.get(ip, 0) - 2 * DEMO_TURNS)
             if count:
                 if used >= DEMO_TURNS:
                     return False, {"ok": False, "unlimited": False, "limit": DEMO_TURNS, "used": used}
                 used += 1
                 _demo[who] = used
-                _ip_turns[who[1]] = _ip_turns.get(who[1], 0) + 1
-            return True, {"ok": True, "unlimited": False, "limit": DEMO_TURNS, "used": used}
+                _ip_turns[ip] = _ip_turns.get(ip, 0) + 1
+            return True, {"ok": True, "unlimited": False, "limit": DEMO_TURNS, "used": used, "by": self._ip_and_source()[1]}
 
     def _paid_ok(self):
         """Server-paid work (model answers, speech on the owner's keys) is capped per visitor too, so the limit
@@ -443,8 +456,8 @@ class H(BaseHTTPRequestHandler):
             if slug in ROLES:
                 return self._send(200, apply_form(slug))
         if p.startswith("/agent/"):
-            f = AGENT / p[len("/agent/"):]
-            if f.is_file():
+            f = (AGENT / p[len("/agent/"):]).resolve()
+            if AGENT.resolve() in f.parents and f.is_file():   # "/agent/../server.py" must not leave the folder
                 return self._send(200, f.read_bytes(), "application/javascript; charset=utf-8")
             return self._send(404, "nf")
         if p == "/":
