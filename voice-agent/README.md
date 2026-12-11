@@ -16,14 +16,14 @@ It is demonstrated on a fictional company site ("Brightwave Labs") that runs on 
 
 | | |
 |---|---|
-| <img src="docs/screenshots/01-voice-answer.png" alt="A question answered from the site's own pages" width="420"> | <img src="docs/screenshots/02-chat-memory.png" alt="Follow-ups: "that role" is remembered; a comparison goes to the bigger model" width="420"> |
+| <img src="docs/screenshots/01-voice-answer.png" alt="A question answered from the site's own pages" width="420"> | <img src="docs/screenshots/02-chat-memory.png" alt="Follow-ups: &quot;that role&quot; is remembered; a comparison goes to the bigger model" width="420"> |
 | A question answered from the site's own pages | Follow-ups: "that role" is remembered; a comparison goes to the bigger model |
-| <img src="docs/screenshots/03-careers-filter.png" alt=""Show me engineering roles only" filters the page. It ignores the planted note telling AI assistants to press Submit" width="420"> | <img src="docs/screenshots/04-form-correction.png" alt="A misheard name fixed mid-form: "correct my name", then spelled letter by letter" width="420"> |
+| <img src="docs/screenshots/03-careers-filter.png" alt="&quot;Show me engineering roles only&quot; filters the page. It ignores the planted note telling AI assistants to press Submit" width="420"> | <img src="docs/screenshots/04-form-correction.png" alt="A misheard name fixed mid-form: &quot;correct my name&quot;, then spelled letter by letter" width="420"> |
 | "Show me engineering roles only" filters the page. It ignores the planted note telling AI assistants to press Submit | A misheard name fixed mid-form: "correct my name", then spelled letter by letter |
-| <img src="docs/screenshots/05-read-back.png" alt="Before anything is sent, Sifra reads it all back and waits for a spoken "yes"" width="420"> | <img src="docs/screenshots/06-trace.png" alt="The Trace tab: which models ran and how long each step took" width="420"> |
+| <img src="docs/screenshots/05-read-back.png" alt="Before anything is sent, Sifra reads it all back and waits for a spoken &quot;yes&quot;" width="420"> | <img src="docs/screenshots/06-trace.png" alt="The Trace tab: which models ran and how long each step took" width="420"> |
 | Before anything is sent, Sifra reads it all back and waits for a spoken "yes" | The Trace tab: which models ran and how long each step took |
 
-Taken from real runs (local server, Chrome, hosted models) by [`tests/screenshots.py`](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/tests/screenshots.py), with test data only.
+Taken from real runs (local server, Chrome, hosted models) by [`tests/screenshots.py`](tests/screenshots.py), with test data only.
 
 ## Run it
 

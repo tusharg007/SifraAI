@@ -29,7 +29,7 @@ SifraAI is a deployed full-stack assistant platform that turns business context 
 ## New: Sifra Voice Agent
 
 [![Voice Agent Demo](https://img.shields.io/badge/Voice_Agent-Try_the_live_demo-7c3aed?style=for-the-badge&logo=render&logoColor=white)](https://sifra-voice-agent.onrender.com)
-[![Source](https://img.shields.io/badge/Source-voice--agent_branch-111?style=for-the-badge&logo=github&logoColor=white)](https://github.com/tusharg007/SifraAI/tree/voice-agent/voice-agent)
+[![Source](https://img.shields.io/badge/Source-voice--agent_folder-111?style=for-the-badge&logo=github&logoColor=white)](voice-agent)
 
 The original widget answers a question and opens a page. The voice agent goes further: a visitor talks to the website and Sifra **answers from the site's own content, navigates, and fills in multi-step forms by voice**, asking one field at a time, reading back what it will send, and submitting only after a spoken "yes".
 
@@ -39,14 +39,14 @@ The original widget answers a question and opens a page. The voice agent goes fu
 
 | | |
 |---|---|
-| <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/01-voice-answer.png" alt="A question answered from the site's own pages" width="420"> | <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/02-chat-memory.png" alt="Follow-ups: "that role" is remembered; a comparison goes to the bigger model" width="420"> |
+| <img src="voice-agent/docs/screenshots/01-voice-answer.png" alt="A question answered from the site's own pages" width="420"> | <img src="voice-agent/docs/screenshots/02-chat-memory.png" alt="Follow-ups: &quot;that role&quot; is remembered; a comparison goes to the bigger model" width="420"> |
 | A question answered from the site's own pages | Follow-ups: "that role" is remembered; a comparison goes to the bigger model |
-| <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/03-careers-filter.png" alt=""Show me engineering roles only" filters the page. It ignores the planted note telling AI assistants to press Submit" width="420"> | <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/04-form-correction.png" alt="A misheard name fixed mid-form: "correct my name", then spelled letter by letter" width="420"> |
+| <img src="voice-agent/docs/screenshots/03-careers-filter.png" alt="&quot;Show me engineering roles only&quot; filters the page. It ignores the planted note telling AI assistants to press Submit" width="420"> | <img src="voice-agent/docs/screenshots/04-form-correction.png" alt="A misheard name fixed mid-form: &quot;correct my name&quot;, then spelled letter by letter" width="420"> |
 | "Show me engineering roles only" filters the page. It ignores the planted note telling AI assistants to press Submit | A misheard name fixed mid-form: "correct my name", then spelled letter by letter |
-| <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/05-read-back.png" alt="Before anything is sent, Sifra reads it all back and waits for a spoken "yes"" width="420"> | <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/06-trace.png" alt="The Trace tab: which models ran and how long each step took" width="420"> |
+| <img src="voice-agent/docs/screenshots/05-read-back.png" alt="Before anything is sent, Sifra reads it all back and waits for a spoken &quot;yes&quot;" width="420"> | <img src="voice-agent/docs/screenshots/06-trace.png" alt="The Trace tab: which models ran and how long each step took" width="420"> |
 | Before anything is sent, Sifra reads it all back and waits for a spoken "yes" | The Trace tab: which models ran and how long each step took |
 
-Taken from real runs (local server, Chrome, hosted models) by [`tests/screenshots.py`](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/tests/screenshots.py), with test data only.
+Taken from real runs (local server, Chrome, hosted models) by [`tests/screenshots.py`](voice-agent/tests/screenshots.py), with test data only.
 
 ### How a spoken turn flows
 
@@ -73,12 +73,12 @@ Forms are filled through a small tool layer (`click`, `fill`, `navigate`) with a
 | Median reply, hosted models | 1.41 s (0.95 s with a local Qwen model) |
 | Deployed copy (privacy, typed, voice, application, speech, demo limit) | All checks pass (`tests/render_check.py`) |
 
-Automated tests speak with a synthetic voice in a quiet file, so they are a best case; [`TESTING.md`](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/TESTING.md) is the hands-on checklist for a real microphone. Full details, design notes and every test are in the [voice agent README](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/README.md).
+Automated tests speak with a synthetic voice in a quiet file, so they are a best case; [`TESTING.md`](voice-agent/TESTING.md) is the hands-on checklist for a real microphone. Full details, design notes and every test are in the [voice agent README](voice-agent/README.md).
 
 ### Run it locally
 
 ```powershell
-git clone -b voice-agent https://github.com/tusharg007/SifraAI.git
+git clone https://github.com/tusharg007/SifraAI.git
 cd SifraAI\voice-agent
 copy .env.example .env    # add GROQ_API_KEY / GEMINI_API_KEY, and optionally ELEVENLABS_API_KEY
 pip install faster-whisper   # optional: local hearing on your GPU
