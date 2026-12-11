@@ -393,7 +393,10 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/config":
             return self._json(200, pipeline())
         if p == "/api/traces":   # this machine only (or SIFRA_TRACE_API=1): traces are for the site owner, not visitors
-            if self.client_address[0] not in ("127.0.0.1", "::1") and not os.environ.get("SIFRA_TRACE_API"):
+            # Behind a proxy (Render) every request arrives from the proxy, often on 127.0.0.1, so the address
+            # proves nothing there: refuse unless the owner turned the API on.
+            local = self.client_address[0] in ("127.0.0.1", "::1") and not BEHIND_PROXY
+            if not local and not os.environ.get("SIFRA_TRACE_API"):
                 return self._json(403, {"error": "traces are only served to this machine"})
             n = int((parse_qs(urlparse(self.path).query).get("n") or ["200"])[0])
             lines = TRACES.read_text(encoding="utf-8").splitlines()[-n:] if TRACES.exists() else []
