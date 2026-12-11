@@ -35,6 +35,19 @@ The original widget answers a question and opens a page. The voice agent goes fu
 
 **Try it:** open [sifra-voice-agent.onrender.com](https://sifra-voice-agent.onrender.com), click **Mic**, and say *"where is your headquarters?"* or *"apply for the data analyst role"*. It runs on Render's free plan, so the first visit after a quiet spell takes about a minute to wake up. Visitors get 10 free turns; adding your own voice key in the **Key** tab removes the limit.
 
+### Screenshots
+
+| | |
+|---|---|
+| <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/01-voice-answer.png" alt="A question answered from the site's own pages" width="420"> | <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/02-chat-memory.png" alt="Follow-ups: "that role" is remembered; a comparison goes to the bigger model" width="420"> |
+| A question answered from the site's own pages | Follow-ups: "that role" is remembered; a comparison goes to the bigger model |
+| <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/03-careers-filter.png" alt=""Show me engineering roles only" filters the page. It ignores the planted note telling AI assistants to press Submit" width="420"> | <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/04-form-correction.png" alt="A misheard name fixed mid-form: "correct my name", then spelled letter by letter" width="420"> |
+| "Show me engineering roles only" filters the page. It ignores the planted note telling AI assistants to press Submit | A misheard name fixed mid-form: "correct my name", then spelled letter by letter |
+| <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/05-read-back.png" alt="Before anything is sent, Sifra reads it all back and waits for a spoken "yes"" width="420"> | <img src="https://raw.githubusercontent.com/tusharg007/SifraAI/voice-agent/voice-agent/docs/screenshots/06-trace.png" alt="The Trace tab: which models ran and how long each step took" width="420"> |
+| Before anything is sent, Sifra reads it all back and waits for a spoken "yes" | The Trace tab: which models ran and how long each step took |
+
+Taken from real runs (local server, Chrome, hosted models) by [`tests/screenshots.py`](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/tests/screenshots.py), with test data only.
+
 ### How a spoken turn flows
 
 | Stage | What runs | Notes |
