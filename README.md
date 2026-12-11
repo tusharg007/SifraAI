@@ -11,6 +11,7 @@ SifraAI is a deployed full-stack assistant platform that turns business context 
 [![Live App](https://img.shields.io/badge/Live_App-Open_SifraAI-16a34a?style=for-the-badge&logo=render&logoColor=white)](https://sifraai.onrender.com)
 [![API](https://img.shields.io/badge/API-Live-2563eb?style=for-the-badge&logo=render&logoColor=white)](https://sifraai-backend.onrender.com)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=for-the-badge&logo=javascript&logoColor=111)](https://developer.mozilla.org/docs/Web/JavaScript)
+[![Voice Agent](https://img.shields.io/badge/New-Voice_Agent_demo-7c3aed?style=for-the-badge&logo=render&logoColor=white)](https://sifra-voice-agent.onrender.com)
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=fff)
@@ -19,9 +20,57 @@ SifraAI is a deployed full-stack assistant platform that turns business context 
 ![Gemini](https://img.shields.io/badge/AI-Gemini-4285F4?logo=googlegemini&logoColor=fff)
 ![Firebase](https://img.shields.io/badge/Auth-Firebase-FFCA28?logo=firebase&logoColor=111)
 
-**[Launch the application](https://sifraai.onrender.com)** · **[Check the API](https://sifraai-backend.onrender.com)** · **[Explore the source](https://github.com/tusharg007/SifraAI)**
+**[Launch the application](https://sifraai.onrender.com)** · **[Try the voice agent](https://sifra-voice-agent.onrender.com)** · **[Check the API](https://sifraai-backend.onrender.com)** · **[Explore the source](https://github.com/tusharg007/SifraAI)**
 
 </div>
+
+---
+
+## New: Sifra Voice Agent
+
+[![Voice Agent Demo](https://img.shields.io/badge/Voice_Agent-Try_the_live_demo-7c3aed?style=for-the-badge&logo=render&logoColor=white)](https://sifra-voice-agent.onrender.com)
+[![Source](https://img.shields.io/badge/Source-voice--agent_branch-111?style=for-the-badge&logo=github&logoColor=white)](https://github.com/tusharg007/SifraAI/tree/voice-agent/voice-agent)
+
+The original widget answers a question and opens a page. The voice agent goes further: a visitor talks to the website and Sifra **answers from the site's own content, navigates, and fills in multi-step forms by voice**, asking one field at a time, reading back what it will send, and submitting only after a spoken "yes".
+
+**Try it:** open [sifra-voice-agent.onrender.com](https://sifra-voice-agent.onrender.com), click **Mic**, and say *"where is your headquarters?"* or *"apply for the data analyst role"*. It runs on Render's free plan, so the first visit after a quiet spell takes about a minute to wake up. Visitors get 10 free turns; adding your own voice key in the **Key** tab removes the limit.
+
+### How a spoken turn flows
+
+| Stage | What runs | Notes |
+|---|---|---|
+| Listening | Voice-activity detection in the page | Short answers ("yes", "no", "skip") are kept; a cough or click is ignored |
+| Hearing | faster-whisper `small.en` on a GPU locally; Groq `whisper-large-v3-turbo` on Render | Falls back to Deepgram, then the browser's recogniser |
+| Understanding | Rules first, then a model intent held to a JSON schema (validated, retried once) | Questions about applying are answered, not turned into a form |
+| Answering | **Model routing:** short questions → Groq `gpt-oss-20b`; comparisons and reasoning → `gpt-oss-120b`; Gemini Flash as backup | Free tiers; a rate-limited model rests and the other tier steps in |
+| Guardrails | Patterns plus a safety-model label (harmful, self-harm, jailbreak, abuse), run in parallel with the answer | Fixed replies; answers are checked on the way out too |
+| Speaking | ElevenLabs Flash v2.5, streamed sentence by sentence | Then Deepgram, Sarvam, or the browser voice |
+| Interrupting | Barge-in: talking over Sifra stops it within about half a second | Calibrated against its own echo (measured with a simulated mic) |
+
+Forms are filled through a small tool layer (`click`, `fill`, `navigate`) with argument checks and fill verification. Every final action needs a single-use confirmation token that only a spoken "yes" after the read-back can create. Corrections work mid-form ("correct my name", "change my email to ..."), and names can be spelled letter by letter.
+
+### Measured results
+
+| Check | Result |
+|---|---|
+| Safety and form flows (31 scenarios × 3 runs) | 93/93, 0 wrong actions |
+| Spoken requests (real audio through the page's own listening code) | 10/10, plus a full job application by voice |
+| Free-form requests with hosted models | 9/9 |
+| Guardrails, held-out set | 24/26 caught, 0/36 wrong refusals |
+| Median reply, hosted models | 1.41 s (0.95 s with a local Qwen model) |
+| Deployed copy (privacy, typed, voice, application, speech, demo limit) | All checks pass (`tests/render_check.py`) |
+
+Automated tests speak with a synthetic voice in a quiet file, so they are a best case; [`TESTING.md`](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/TESTING.md) is the hands-on checklist for a real microphone. Full details, design notes and every test are in the [voice agent README](https://github.com/tusharg007/SifraAI/blob/voice-agent/voice-agent/README.md).
+
+### Run it locally
+
+```powershell
+git clone -b voice-agent https://github.com/tusharg007/SifraAI.git
+cd SifraAI\voice-agent
+copy .env.example .env    # add GROQ_API_KEY / GEMINI_API_KEY, and optionally ELEVENLABS_API_KEY
+pip install faster-whisper   # optional: local hearing on your GPU
+python server.py             # then open http://127.0.0.1:8765 and click Mic
+```
 
 ---
 
@@ -169,7 +218,7 @@ sequenceDiagram
 | AI | Gemini `generateContent` REST API | Short responses grounded in configured business context |
 | Voice | Web Speech API | Browser speech recognition and speech synthesis |
 | Payments | Razorpay Checkout and Node SDK | Order creation, signature verification, and Pro-plan activation |
-| Deployment | Render | Hosted frontend and backend services |
+| Deployment | Render | Hosted frontend and backend services, plus the voice agent demo |
 | Development | npm, ESLint, nodemon | Package management, static analysis, and server reloads |
 
 ## Repository Structure
@@ -333,7 +382,7 @@ SifraAI deliberately uses a direct and understandable inference path:
 7. Track Gemini provider status and free-plan usage.
 8. Return the text to the widget for visible and spoken output.
 
-This is a direct LLM integration. The repository does not currently implement retrieval-augmented generation, embeddings, a vector database, conversation memory, or an agent framework.
+This is a direct LLM integration: the original platform does not implement retrieval-augmented generation, embeddings, a vector database, conversation memory, or an agent framework. The [voice agent](#new-sifra-voice-agent) adds short-term conversation memory, model routing, guardrails and a tool-calling loop that fills forms with confirmation.
 
 ## Validation and Testing
 
@@ -345,7 +394,7 @@ npm run lint
 npm run build
 ```
 
-There is no automated test suite in the current client or server package scripts. Backend runtime validation requires configured environment variables and access to MongoDB and the relevant external providers.
+There is no automated test suite in the client or server package scripts of the original platform; the [voice agent](#new-sifra-voice-agent) has its own (safety and form flows, spoken audio, guardrails, model routing, form corrections, and a check of the deployed copy). Backend runtime validation requires configured environment variables and access to MongoDB and the relevant external providers.
 
 ## Deployment Notes
 
