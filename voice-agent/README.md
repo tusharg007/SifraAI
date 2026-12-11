@@ -45,9 +45,9 @@ pip install faster-whisper nvidia-cublas-cu12
 | | Speaking (tried in this order) | Hearing |
 |---|---|---|
 | 1 | ElevenLabs Flash v2.5 (voice "Sarah") | faster-whisper `small.en`, on the server |
-| 2 | Deepgram Aura-2 (`aura-2-asteria-en`) | Deepgram Nova-3, Indian English (`en-IN`) |
-| 3 | Sarvam Bulbul v3, Indian English (speaker `priya`) | The browser's recogniser |
-| 4 | The browser's voice, Indian English if installed | |
+| 2 | Deepgram Aura-2 (`aura-2-asteria-en`) | Groq `whisper-large-v3-turbo` (free, with `GROQ_API_KEY`; used where faster-whisper isn't installed, e.g. on Render) |
+| 3 | Sarvam Bulbul v3, Indian English (speaker `priya`) | Deepgram Nova-3, Indian English (`en-IN`) |
+| 4 | The browser's voice, Indian English if installed | The browser's recogniser |
 
 A provider is skipped if there is no key for it, or moves on to the next one if it fails (quota used up, bad key, network). The choice in the panel puts that provider first; the rest stay as fallbacks.
 
@@ -60,6 +60,19 @@ python server.py
 ```
 
 Open http://127.0.0.1:8765, click **Mic**, and talk (or type). Without a model it still runs, with keyword search for answers.
+
+### Deploy on Render (free plan)
+
+The free plan has no GPU and 512 MB of memory, so the deployed copy uses hosted models for everything: Groq/Gemini for answers and Groq Whisper for hearing. The server needs only the Python standard library.
+
+| Setting | Value |
+|---|---|
+| Root directory | `voice-agent` |
+| Build command | `pip install -r requirements.txt` (nothing to install) |
+| Start command | `python server.py` |
+| Environment | `GROQ_API_KEY`, `GEMINI_API_KEY`, `ELEVENLABS_API_KEY` (secrets), `SIFRA_NO_LOCAL_LLM=1`, `SIFRA_DEMO_TURNS=10` |
+
+When `PORT` is set the server listens on `0.0.0.0:$PORT`; when Render's `RENDER` variable is set it reads the visitor's address from the last `X-Forwarded-For` entry, so the demo limit counts each visitor separately. Tested in this mode on 2026-12-11 (no local Whisper, no local model): Groq Whisper heard 4/4 test clips word for word, voice requests 10/10, and the full spoken application submitted in 14 turns (11 with local Whisper). Answers and hearing both use the owner's Groq key, also for visitors who bring their own voice key; the free plan sleeps after 15 minutes idle, so the first visit after that takes about a minute to wake up.
 
 ## How it works
 

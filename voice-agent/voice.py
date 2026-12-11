@@ -220,12 +220,40 @@ def _stt_deepgram(audio, ctype, prompt, key):
     return out["results"]["channels"][0]["alternatives"][0]["transcript"].strip()
 
 
-STT = {"whisper": _stt_whisper, "deepgram": _stt_deepgram}   # name -> fn(audio, content type, prompt, key) -> text
-STT_KEY = {"whisper": None, "deepgram": "deepgram"}           # which key (if any) each one needs
+GROQ_STT_MODEL = os.environ.get("SIFRA_GROQ_STT_MODEL", "whisper-large-v3-turbo")
+
+
+def _stt_groq(audio, ctype, prompt, key=None):
+    """Whisper hosted by Groq (free tier). Used where there is no GPU, e.g. on Render. Uses the server's
+    GROQ_API_KEY, the same key the answering models use, so a hosted deploy needs no extra hearing key."""
+    key = os.environ.get("GROQ_API_KEY", "")
+    if not key:
+        raise ProviderError("no GROQ_API_KEY")
+    ext = {"audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3"}.get((ctype or "").split(";")[0], "webm")
+    b = "----sifra" + hashlib.md5(audio[:64] + str(len(audio)).encode()).hexdigest()
+    parts = [("model", GROQ_STT_MODEL), ("language", "en"), ("response_format", "json"), ("temperature", "0")]
+    if prompt:
+        parts.append(("prompt", prompt[:200]))
+    crlf = "\r\n"
+    body = b"".join(f'--{b}{crlf}Content-Disposition: form-data; name="{k}"{crlf}{crlf}{v}{crlf}'.encode() for k, v in parts)
+    body += (f'--{b}{crlf}Content-Disposition: form-data; name="file"; filename="audio.{ext}"{crlf}'
+             f'Content-Type: {ctype or "audio/webm"}{crlf}{crlf}').encode() + audio + f"{crlf}--{b}--{crlf}".encode()
+    out = json.loads(_post("https://api.groq.com/openai/v1/audio/transcriptions", body,
+                           {"Authorization": "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + b,
+                            "User-Agent": "sifra-voice-agent"}))
+    return (out.get("text") or "").strip()
+
+
+STT = {"whisper": _stt_whisper, "groq": _stt_groq, "deepgram": _stt_deepgram}   # name -> fn(audio, content type, prompt, key) -> text
+STT_KEY = {"whisper": None, "groq": None, "deepgram": "deepgram"}           # which visitor/server key (if any) each one needs
+
+
+def groq_stt_ready():
+    return bool(os.environ.get("GROQ_API_KEY")) and not os.environ.get("SIFRA_NO_GROQ_STT")
 
 
 def stt_order(prefer="auto"):
-    return _order("SIFRA_STT_ORDER", STT, ["whisper", "deepgram"], prefer)
+    return _order("SIFRA_STT_ORDER", STT, ["whisper", "groq", "deepgram"], prefer)
 
 
 def transcribe(audio, ctype="audio/webm", prompt="", prefer="auto", client_keys=None):
@@ -235,7 +263,7 @@ def transcribe(audio, ctype="audio/webm", prompt="", prefer="auto", client_keys=
     errors = {}
     for p in stt_order(prefer):
         key = keys.get(STT_KEY[p]) if STT_KEY[p] else None
-        if (p == "whisper" and not whisper_installed()) or (STT_KEY[p] and not key):
+        if (p == "whisper" and not whisper_installed()) or (p == "groq" and not groq_stt_ready()) or (STT_KEY[p] and not key):
             continue
         try:
             text = STT[p](audio, ctype, prompt, key)
@@ -247,7 +275,7 @@ def transcribe(audio, ctype="audio/webm", prompt="", prefer="auto", client_keys=
 
 def status():
     """What this server can do without any visitor key. Never includes the keys themselves."""
-    return {"stt": whisper_installed() or bool(server_key("deepgram")),
+    return {"stt": whisper_installed() or groq_stt_ready() or bool(server_key("deepgram")),
             "whisper": whisper_installed(), "stt_model": STT_MODEL, "stt_device": _stt_device,
             "server_keys": {p: bool(server_key(p)) for p in PROVIDERS},
             "tts": next((p for p in tts_order() if server_key(p)), "browser"),
@@ -257,8 +285,10 @@ def status():
 def describe():
     """The pipeline as configured, for the trace view: which component does each stage (no keys)."""
     st = status()
-    stt = [("faster-whisper " + STT_MODEL + (f" ({_stt_device})" if _stt_device else "")) if n == "whisper" else "Deepgram Nova-3"
-           for n in stt_order() if (n == "whisper" and st["whisper"]) or (n != "whisper" and server_key(n))]
+    label = {"whisper": "faster-whisper " + STT_MODEL + (f" ({_stt_device})" if _stt_device else ""),
+             "groq": "Groq " + GROQ_STT_MODEL, "deepgram": "Deepgram Nova-3"}
+    ready = {"whisper": st["whisper"], "groq": groq_stt_ready(), "deepgram": bool(server_key("deepgram"))}
+    stt = [label[n] for n in stt_order() if ready[n]]
     names = {"elevenlabs": "ElevenLabs " + MODELS["elevenlabs"], "deepgram": "Deepgram " + VOICES["deepgram"], "sarvam": "Sarvam " + MODELS["sarvam"]}
     tts = [names[n] for n in tts_order() if server_key(n)]
     return {"stt": stt + ["browser recogniser"], "tts": tts + ["browser voice"]}

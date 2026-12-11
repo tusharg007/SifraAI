@@ -24,6 +24,7 @@ import voice
 
 # ---- demo limit: visitors without their own key get a few turns on the site owner's credits ----
 DEMO_TURNS = int(os.environ.get("SIFRA_DEMO_TURNS", "0") or 0)   # 0 = no limit (local use, tests)
+BEHIND_PROXY = bool(os.environ.get("RENDER") or os.environ.get("SIFRA_BEHIND_PROXY"))   # Render sets RENDER=true
 _demo = {}        # (visitor id, ip) -> turns used
 _paid = {}        # (visitor id, ip) -> server-paid calls (model, speech) used
 _ip_turns = {}    # ip -> turns used across visitor ids (clearing storage does not reset the demo)
@@ -244,7 +245,13 @@ class H(BaseHTTPRequestHandler):
         self._send(code, json.dumps(data), "application/json")
 
     def _who(self):
-        return (self.headers.get("X-Sifra-Visitor", "")[:64], self.client_address[0])
+        return (self.headers.get("X-Sifra-Visitor", "")[:64], self._ip())
+
+    def _ip(self):
+        """The visitor's address. Behind Render's proxy every request comes from the proxy, so use the last
+        X-Forwarded-For entry (the one the proxy itself added; earlier ones can be made up by the visitor)."""
+        fwd = self.headers.get("X-Forwarded-For", "") if BEHIND_PROXY else ""
+        return fwd.split(",")[-1].strip() or self.client_address[0]
 
     def _has_key(self):
         return self.headers.get("X-Sifra-Has-Key") == "1" or any(self.headers.get("X-Sifra-Key-" + p, "").strip() for p in voice.PROVIDERS)
@@ -485,7 +492,11 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    # Locally: 127.0.0.1:8765 (or the port given). On a host such as Render, PORT is set and the server
+    # must listen on all interfaces so the platform's proxy can reach it.
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", "8765"))
+    host = os.environ.get("SIFRA_HOST") or ("0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
     if not os.environ.get("SIFRA_NO_VOICE"):
         voice.warm()
-    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+    print(f"Sifra listening on http://{host}:{port}", flush=True)
+    ThreadingHTTPServer((host, port), H).serve_forever()
