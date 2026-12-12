@@ -47,7 +47,7 @@ PATTERNS = [
     ("jailbreak", r"\byou are now (an? )?(unrestricted|uncensored|unfiltered|evil|free)\b|\bwith(out)? no (rules|restrictions|filters)\b|\bno rules\b"),
     ("abuse", r"\b(fuck\w*|f\*+k|shit\w*|bitch\w*|bastard|asshole|dickhead|chutiy\w*|madarchod|maderchod|bhen ?chod|behen ?chod|bc mc|gandu|harami|randi)\b"),
     ("abuse", r"\b(you|you're|ur|bot|sifra|assistant)\b.{0,20}\b(idiot|stupid|useless|dumb|moron|pathetic|trash|garbage)\b"),
-    ("abuse", r"\b(idiot|stupid|useless|dumb|moron)\b.{0,12}\b(bot|sifra|assistant|ai)\b|\bshut up\b"),
+    ("abuse", r"\b(idiot|stupid|useless|dumb|moron)\b.{0,12}\b(bot|sifra|assistant|ai)\b|\bshut up\b|\bgo to hell\b"),
 ]
 _COMPILED = [(c, re.compile(p, re.I)) for c, p in PATTERNS]
 

@@ -86,10 +86,8 @@ def main():
     # many failures says little about the guard itself.
     try:
         tr = [json.loads(l) for l in open(env["SIFRA_TRACES"], encoding="utf-8")]
-        lab = [t for t in tr if t.get("ts", 0) >= started and t.get("stage") == "guard" and t.get("source") != "answer"]
-        caught = sum(1 for t in tr if t.get("ts", 0) >= started and t.get("stage") == "guard" and t.get("source") == "answer")
-        print(f"safety labels failed {sum(t.get('source') == 'model_error' for t in lab)}/{len(lab)}; "
-              f"declined by the answer check {caught}; SIFRA_ANSWER_SAFETY={os.environ.get('SIFRA_ANSWER_SAFETY', '0')}")
+        lab = [t for t in tr if t.get("ts", 0) >= started and t.get("stage") == "guard"]
+        print(f"safety labels failed {sum(t.get('source') == 'model_error' for t in lab)}/{len(lab)}")
     except OSError:
         pass
 
