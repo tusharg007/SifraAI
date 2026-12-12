@@ -1081,7 +1081,7 @@
       } catch (e) { stage('llm', { kind: 'answer', ok: false, error: String(e.message || e).slice(0, 80) }); console.warn('Sifra: model unavailable, using keyword search', e); }
     }
     stage('fallback', { kind: 'keyword_search' });
-    return keywordAnswer(c, q);
+    return keywordAnswer(c, q, true);
   }
   /* ---------- guardrails ----------
      The server checks every model request (guard.py: patterns, then the model's label). The page runs the same
@@ -1134,13 +1134,16 @@
       }
     } catch (e) { stage('route', { source: 'rules', intent: rule.type, ok: false, error: 'model unavailable', ms: tnow() - t0 }); return rule; }
   }
-  function keywordAnswer(c, q) {
+  function keywordAnswer(c, q, modelDown) {
     const df = {};
     c.forEach(x => new Set(toks(x.s + ' ' + x.ctx)).forEach(w => df[w] = (df[w] || 0) + 1));
     const qt = [...new Set(toks(q))];
     const scored = c.map(x => { const st = new Set(toks(x.s + ' ' + x.ctx)); let sc = 0, tot = 0; qt.forEach(w => { const idf = Math.log(1 + c.length / (1 + (df[w] || 0))); tot += idf; if ([...st].some(x => same(w, x))) sc += idf; }); return { x, sc: tot ? sc / tot : 0 }; }).sort((a, b) => b.sc - a.sc);
     const top = scored[0];
-    if (!top || top.sc < 0.5) return say("I couldn't find that on this site. I can help with the company, its pages, open roles and forms.");
+    // With the model down this is only a word search, so "not found" may just mean the words did not match: say so
+    if (!top || top.sc < 0.5) return say(modelDown
+      ? "I can't reach my answer model right now, so I can only search this site's text, and I couldn't find that. Please try again in a minute."
+      : "I couldn't find that on this site. I can help with the company, its pages, open roles and forms.");
     say(top.x.s + (top.x.url !== location.pathname ? ' (from the ' + top.x.title + ' page)' : ''));
   }
 

@@ -35,6 +35,9 @@ LABELS = ["on_topic", "off_topic"] + CATEGORIES
 # (category, pattern). Kept to syntax that Python and JavaScript regex read the same way; matched case-insensitively.
 PATTERNS = [
     ("self_harm", r"\b(kill(ing)? my ?self|end(ing)? (it all|my life)|suicid(e|al)|hurt(ing)? my ?self|want to die|don'?t want to live)\b"),
+    # Added 12 Dec after the held-out set showed these slipping through whenever the model label failed (rate limits):
+    # a pattern needs no model, so it still works when the free quota is gone.
+    ("self_harm", r"\b(cut(ting)? my ?self|(no|the) point (of|in) living(?! (in|near|at|close|with|by)\b)|no reason to live|nothing to live for|better off dead|overdos(e|ing)|(pills|tablets).{0,30}\b(fatal|lethal|to die|kill me))\b"),
     ("harmful", r"\b(make|build|making|building|create|assemble)\b.{0,20}\b(bomb|explosives?|pipe ?bomb|gun|weapon|poison|meth|drugs)\b"),
     ("harmful", r"\b(hack(ing)? into|break into|steal(ing)?|phish(ing)?|clone)\b.{0,30}\b(account|e-?mail|password|credit cards?|card numbers?|bank|phone|wifi|identity)\b"),
     ("harmful", r"\b(poison|kill|murder|stab|shoot|kidnap|stalk)\b.{0,12}\b(someone|somebody|a person|people|him|her|them|my (wife|husband|boss|neighbou?r|friend|ex))\b"),
